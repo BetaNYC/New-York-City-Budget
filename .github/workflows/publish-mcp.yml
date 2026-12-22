@@ -51,6 +51,8 @@ jobs:
   publish:
     name: Publish server.json to the MCP Registry
     runs-on: ubuntu-latest
+    # Room for the npm wait (NPM_WAIT_MINUTES) plus the publish itself.
+    timeout-minutes: 35
     # Automatic path: only a successful Release that came from an mcp-v* tag push.
     if: >-
       github.event_name == 'workflow_dispatch' ||
@@ -65,6 +67,8 @@ jobs:
         working-directory: mcp
     env:
       MCP_PUBLISHER_VERSION: v1.8.8
+      # How long to wait for npm to serve the new version before giving up.
+      NPM_WAIT_MINUTES: "20"
       # head_branch holds the tag name for a tag-triggered run.
       TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.workflow_run.head_branch }}
     steps:
@@ -102,27 +106,47 @@ jobs:
           pkg="$(node -p 'require("./package.json").name')"
           ver="${TAG#mcp-v}"
           want="$(node -p 'require("./server.json").name')"
-          # npm can take a minute or more to serve a just-published version
-          # (this step once ran ~20 s after npm publish and failed). Poll
-          # every 10 s for up to ~5 minutes before giving up. npm view exits
-          # non-zero (E404) while the version is not visible yet, hence
-          # `|| true`; it already skips the local cache (preferOnline).
+          # npm can take several minutes to serve a just-published version.
+          # nyc-311-mcp 1.5.0 (2026-12-14): npm publish ran at 03:16:44, npm listed the
+          # version at 03:21:56, and the old 5-minute poll gave up at 03:21:57.
+          # So poll by the clock, every 15 s, for up to NPM_WAIT_MINUTES.
+          # npm view exits non-zero (E404) while the version is not visible
+          # yet, hence `|| true`; it already skips the local cache (preferOnline).
+          # Each call is capped (60 s fetch, no npm retries, hard stop at 90 s or
+          # the time left, whichever is less), so a hung request cannot run past
+          # the deadline. The last error is kept and printed if we give up.
+          wait_min="${NPM_WAIT_MINUTES:-20}"
+          deadline=$(( $(date +%s) + wait_min * 60 ))
           got=""
-          tries=30
-          for i in $(seq 1 "$tries"); do
-            got="$(npm view "${pkg}@${ver}" mcpName || true)"
+          err="$(mktemp)"
+          i=0
+          while :; do
+            i=$((i + 1))
+            left=$(( deadline - $(date +%s) ))
+            cap=$(( left < 90 ? left : 90 ))
+            [ "$cap" -lt 1 ] && cap=1
+            got="$(timeout "$cap" npm view "${pkg}@${ver}" mcpName \
+              --fetch-retries=0 --fetch-timeout=60000 2>"$err" || true)"
             if [ "$got" = "$want" ]; then
+              echo "npm ${pkg}@${ver} is visible with mcpName '${got}' (try ${i})"
               break
             fi
-            if [ "$i" -lt "$tries" ]; then
-              echo "npm ${pkg}@${ver} mcpName is '${got}', waiting for '${want}' (try ${i}/${tries}); retrying in 10 s"
-              sleep 10
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              {
+                echo "Gave up after ${wait_min} min: npm ${pkg}@${ver} has mcpName '${got}', expected '${want}'."
+                if [ -s "$err" ]; then echo "Last npm error:"; tail -n 5 "$err"; fi
+                echo "Nothing was sent to the MCP Registry."
+                echo "If npm shows the version now (npm view ${pkg}@${ver} mcpName),"
+                echo "re-run this workflow by hand (workflow_dispatch) with tag ${TAG}."
+              } >&2
+              exit 1
             fi
+            left=$(( deadline - $(date +%s) ))
+            nap=$(( left < 15 ? left : 15 ))
+            [ "$nap" -lt 1 ] && nap=1
+            echo "npm ${pkg}@${ver} mcpName is '${got}', waiting for '${want}' (try ${i}, up to ${wait_min} min); retrying in ${nap} s"
+            sleep "$nap"
           done
-          if [ "$got" != "$want" ]; then
-            echo "npm ${pkg}@${ver} has mcpName '${got}', expected '${want}'. Is the package published?" >&2
-            exit 1
-          fi
 
       - name: Install cosign
         uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
@@ -145,10 +169,34 @@ jobs:
           tar xzf "$archive" mcp-publisher
           rm -f "$archive" "$archive.sigstore.json"
 
+      - name: Skip if this version is already listed
+        id: listed
+        run: |
+          set -euo pipefail
+          name="$(node -p 'require("./server.json").name')"
+          ver="${TAG#mcp-v}"
+          # Same search and match as "Confirm the listing" below. A re-run after a
+          # publish that worked (but whose confirm step failed) must not publish
+          # again. A failed lookup means "not listed", so the publish still runs.
+          if curl -fsS --max-time 30 "https://registry.modelcontextprotocol.io/v0/servers?search=${name}" \
+            | node -e '
+                let d=""; process.stdin.on("data",c=>d+=c).on("end",()=>{
+                  const j = JSON.parse(d);
+                  const hit = (j.servers||[]).some(s => (s.server||s).name === process.argv[1] && (s.server||s).version === process.argv[2]);
+                  process.exit(hit ? 0 : 1);
+                });' "$name" "$ver"; then
+            echo "Already listed: ${name} ${ver}. Skipping publish."
+            echo "already=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "already=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Authenticate to MCP Registry
+        if: steps.listed.outputs.already != 'true'
         run: ./mcp-publisher login github-oidc
 
       - name: Publish server to MCP Registry
+        if: steps.listed.outputs.already != 'true'
         # Run from mcp/, where server.json is.
         run: ./mcp-publisher publish
 
