@@ -248,7 +248,7 @@ function otherNameNote(unit: string | undefined, rows: AgencyBudgetRow[]): strin
     const m = (names.all(r.agency_number, r.unit_number) as { fiscal_year: number; unit_name: string }[]).find((x) => nameMatches(x.unit_name, ws));
     return `${r.agency_number}/${r.unit_number} ${r.unit_name}${m ? ` (named ${m.unit_name} in FY${m.fiscal_year})` : ""}`;
   });
-  return `Note: no word of ${JSON.stringify(unit)} is in the FY${rows[0].fiscal_year} name of ${plural(hits.length, "unit")} counted here; matched by the name in another year: ${said.join("; ")}${hits.length > 5 ? `; and ${hits.length - 5} more` : ""}.`;
+  return `Note: the FY${rows[0].fiscal_year} name of ${plural(hits.length, "unit")} counted here does not contain every word of ${JSON.stringify(unit)}; matched by the name in another year: ${said.join("; ")}${hits.length > 5 ? `; and ${hits.length - 5} more` : ""}.`;
 }
 
 export interface SearchAgencyArgs {

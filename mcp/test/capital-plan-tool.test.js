@@ -196,3 +196,24 @@ test("a budget line in no source says so plainly, without an error", async () =>
   assert.equal(r.isError, undefined);
   assert.match(text(r), /not in OMB's Capital Commitment Plan/);
 });
+
+test("funding never moves the default release; a line in the release without that funding says so (#358, loop 3)", async () => {
+  // FAILS if a funding filter picks an older release as the default, or says a line present in the
+  // release with other funding is not in the release at all. PV D264: CITY in the newest releases,
+  // NON CITY only in an older one; expected figures from the snapshot, not the server.
+  const all = PLAN.filter((x) => key(x.budline) === key("PV D264"));
+  const newest = [...new Set(all.map((x) => x.pub_date))].sort().at(-1);
+  const nonCity = [...new Set(all.filter((x) => x.funding === "NON CITY").map((x) => x.pub_date))].sort().reverse();
+  const atNewest = all.filter((x) => x.pub_date === newest);
+  assert.ok(nonCity.length && !nonCity.includes(newest) && atNewest.length, "premise: NON CITY only in older releases");
+  for (const args of [{ budget_line: "PV D264", funding: "NON CITY" }, { budget_line: "PV D264", funding: "NON CITY", release: iso(newest) }]) {
+    const t = text(await call({ ...args, limit: 2 }));
+    assert.match(t, new RegExp(`release ${iso(newest)}\\.`), JSON.stringify(args));
+    assert.doesNotMatch(t, /This line is not in the/, JSON.stringify(args));
+    assert.ok(t.includes(`This line is in the ${iso(newest)} release, but not with NON CITY funding.`), JSON.stringify(args));
+    for (const r of atNewest) assert.ok(t.includes(`${r.funding}: FY${r.yr1_fy} ${thousands(r.year1_amt)}`), `${r.funding} shown`);
+    assert.ok(t.includes(`Other releases with NON CITY funding on this line, as history, not this release's plan: ${nonCity.map(iso).join(", ")}.`), JSON.stringify(args));
+  }
+  // Without a funding filter, the same release is the default.
+  assert.match(text(await call({ budget_line: "PV D264", limit: 2 })), new RegExp(`release ${iso(newest)}\\.`));
+});

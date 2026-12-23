@@ -144,6 +144,10 @@ test("a unit matched by its name in another year is said, not passed off as this
     const t = text(await call(tool, { fiscal_year: 2025, agency: "056", unit: "services" }));
     assert.match(t, /056\/001 OPERATIONS \(named SPECIAL OPERATIONS & SUPPORT SERVICES in FY2027\)/, tool);
     assert.doesNotMatch(text(await call(tool, { fiscal_year: 2025, agency: "056", unit: "operations" })), /another year/, tool);
+    // FAILS if a name holding some of the words is said to hold none of them (#358, loop 3).
+    const some = text(await call(tool, { fiscal_year: 2025, agency: "056", unit: "special operations" }));
+    assert.doesNotMatch(some, /no word of/, tool);
+    assert.match(some, /the FY2025 name of 1 unit counted here does not contain every word of "special operations"/, tool);
   }
 });
 

@@ -174,13 +174,10 @@ export function searchCapitalPlanText(a: CapitalPlanArgs): string {
   const key = lineKey(a.budget_line ?? "");
   const shown = a.budget_line ?? "";
   // --- 1. OMB's plan ------------------------------------------------------------------------
-  const plan = (
-    db
-      .prepare(
-        "SELECT * FROM capital_plan WHERE REPLACE(REPLACE(budline, ' ', ''), '-', '') = ? ORDER BY pub_date DESC, funding"
-      )
-      .all(key) as PlanRow[]
-  ).filter((r) => !a.funding || r.funding === a.funding);
+  const anyFunding = db
+    .prepare("SELECT * FROM capital_plan WHERE REPLACE(REPLACE(budline, ' ', ''), '-', '') = ? ORDER BY pub_date DESC, funding")
+    .all(key) as PlanRow[];
+  const plan = anyFunding.filter((r) => !a.funding || r.funding === a.funding);
   const cpdb = db
     .prepare("SELECT COUNT(*) n, COUNT(DISTINCT maprojid) p FROM cpdb_commitments WHERE REPLACE(budget_line_norm, ' ', '') = ?")
     .get(key) as { n: number; p: number };
@@ -199,18 +196,25 @@ export function searchCapitalPlanText(a: CapitalPlanArgs): string {
   if (!plan.length && !cpdb.n && !council.length) {
     return [`Budget line ${shown} is not in OMB's Capital Commitment Plan (any release${a.funding ? `, ${a.funding} funding` : ""}), in CPDB version ${version}, or in the Council's capital list.`, "", PLAN_CAVEAT, "", sourcesFooter(version)].join("\n");
   }
-  const releases = [...new Set(plan.map((r) => r.pub_date))];
+  // The default release is the newest with this line in any funding: a funding filter never moves it.
+  const releases = [...new Set(anyFunding.map((r) => r.pub_date))];
   const rel = a.release ?? releases[0];
   const atRel = plan.filter((r) => r.pub_date === rel);
+  const atRelAny = anyFunding.filter((r) => r.pub_date === rel);
   const desc = (atRel[0] ?? plan[0])?.budline_desc;
   L.push(`Budget line ${atRel[0]?.budget_line_norm ?? plan[0]?.budget_line_norm ?? shown}${desc ? ` · "${desc}"` : ""}`, "");
   if (!plan.length) {
     L.push(`1. OMB Capital Commitment Plan (2cmn-uidm): this line is not in OMB's Capital Commitment Plan in any release${a.funding ? ` with ${a.funding} funding` : ""}.`);
   } else {
     L.push(`1. OMB Capital Commitment Plan (NYC Open Data 2cmn-uidm), release ${isoDate(rel)}. In THOUSANDS of dollars, as OMB publishes them.`);
-    if (!atRel.length) L.push(`   This line is not in the ${isoDate(rel)} release. It is in: ${releases.map(isoDate).join(", ")}.`);
+    if (!atRelAny.length) L.push(`   This line is not in the ${isoDate(rel)} release. It is in: ${releases.map(isoDate).join(", ")}.`);
+    else if (!atRel.length) {
+      L.push(`   This line is in the ${isoDate(rel)} release, but not with ${a.funding} funding. In that release it has:`);
+      for (const r of atRelAny) L.push(`   ${r.funding}: ${planYears(r)}`);
+      L.push(`   Other releases with ${a.funding} funding on this line, as history, not this release's plan: ${[...new Set(plan.map((r) => r.pub_date))].map(isoDate).join(", ")}.`);
+    }
     for (const r of atRel) L.push(`   ${r.funding}: ${planYears(r)}`);
-    L.push(`   How the plan moved, every release with this line (newest first; thousands of dollars):`);
+    L.push(`   How the plan moved, every release with this line${a.funding ? ` and ${a.funding} funding` : ""} (newest first; thousands of dollars):`);
     for (const r of plan) L.push(`   ${isoDate(r.pub_date)} · ${r.funding} · ${planYears(r)}`);
   }
 

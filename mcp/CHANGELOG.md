@@ -7,6 +7,15 @@ All notable changes to `@betanyc/nyc-budget-mcp` are documented here. Format fol
 ## [Unreleased]
 
 ### Fixed
+- **A `search_capital_plan` funding filter no longer moves the default release.** PV D264 with
+  `funding` NON CITY answered from the 2020-01-16 release instead of the newest, 2026-09-28, and
+  with that release named it said the line was not in it, though the line is there with CITY
+  funding. The default release is now the newest with the line in any funding. When the line is
+  in the release but not with the funding asked, the answer says so, shows the funding it has,
+  and lists the other releases with the asked funding as history.
+- **A unit matched by another year's name no longer says "no word of" the search is in its
+  name** when only some words are missing ("special operations" for OPERATIONS). It now says the
+  name does not contain every word asked.
 - **`search_capital_plan` no longer adds the Council's out-year capital into a report year's
   total.** Section 3 summed every row of a report year's list, so HO D003's FY2027 showed
   $65,878,000: $50,878,000 for FY2027 itself plus a $15,000,000 FY2028 out-year row. Own-year
