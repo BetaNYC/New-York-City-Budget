@@ -519,6 +519,35 @@ export interface CapitalResult {
   word_filters: WordFilter[];
 }
 
+/**
+ * The years whose rows print no value at all in an exact-ID column, so that filter cannot match
+ * there: a search would look like "none found" when the field does not exist that year (FY2016's
+ * capital list prints no budget lines, FY2015's no project IDs; the disclosure prints MOCS IDs
+ * from FY2024 and Open Data's from FY2009–FY2021 only). Read from the index, never hard-coded.
+ */
+const FIELD_YEARS: Record<string, { table: string; year: string }> = {
+  budget_line_norm: { table: "capital_council", year: "report_year" },
+  project_id_norm: { table: "capital_council", year: "report_year" },
+  mocs_id: { table: "disclosure", year: "fiscal_year" },
+  od_mocs_id: { table: "disclosure", year: "fiscal_year" },
+};
+const _fieldless = new Map<string, number[]>();
+export function yearsWithoutField(column: keyof typeof FIELD_YEARS): number[] {
+  const hit = _fieldless.get(column);
+  if (hit) return hit;
+  const { table, year } = FIELD_YEARS[column];
+  const years = (getDb()
+    .prepare(`SELECT ${year} AS y FROM ${table} GROUP BY ${year} HAVING SUM(COALESCE(TRIM(${column}), '') <> '') = 0 ORDER BY ${year}`)
+    .all() as { y: number }[]).map((r) => r.y);
+  _fieldless.set(column, years);
+  return years;
+}
+
+/** Whether any disclosure row carries this Legistar person ID (an unknown ID is said, never read as "no awards"). */
+export function disclosureMemberIdKnown(id: string): boolean {
+  return getDb().prepare("SELECT 1 FROM disclosure WHERE council_member_id = ? LIMIT 1").get(id) != null;
+}
+
 export function searchCapital(f: CapitalFilters): CapitalResult {
   const p: unknown[] = [];
   const wt: WordText = { explicit: f.whole_word, matched: [] };

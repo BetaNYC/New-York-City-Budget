@@ -186,9 +186,16 @@ export function searchCapitalPlanText(a: CapitalPlanArgs): string {
     .get(key) as { n: number; p: number };
   const council = db
     .prepare(
-      "SELECT report_year, COUNT(*) n, SUM(amount) amt, SUM(amount IS NULL) unknown FROM capital_council WHERE REPLACE(budget_line_norm, ' ', '') = ? GROUP BY report_year ORDER BY report_year"
+      // Own-year and out-year amounts are totaled apart, as search_council_capital does: one report
+      // year's list also carries amounts for later years, which are never added to its own year's.
+      `SELECT report_year, COUNT(*) n,
+         SUM(CASE WHEN amount_fy = report_year THEN amount END) amt, SUM(amount_fy = report_year AND amount IS NOT NULL) own,
+         SUM(CASE WHEN amount_fy <> report_year THEN amount END) out_amt, SUM(amount_fy <> report_year AND amount IS NOT NULL) out_n,
+         GROUP_CONCAT(DISTINCT CASE WHEN amount_fy <> report_year AND amount IS NOT NULL THEN amount_fy END) out_fys,
+         SUM(amount IS NULL) unknown
+       FROM capital_council WHERE REPLACE(budget_line_norm, ' ', '') = ? GROUP BY report_year ORDER BY report_year`
     )
-    .all(key) as { report_year: number; n: number; amt: number | null; unknown: number }[];
+    .all(key) as { report_year: number; n: number; amt: number | null; own: number; out_amt: number | null; out_n: number; out_fys: string | null; unknown: number }[];
   if (!plan.length && !cpdb.n && !council.length) {
     return [`Budget line ${shown} is not in OMB's Capital Commitment Plan (any release${a.funding ? `, ${a.funding} funding` : ""}), in CPDB version ${version}, or in the Council's capital list.`, "", PLAN_CAVEAT, "", sourcesFooter(version)].join("\n");
   }
@@ -253,7 +260,12 @@ export function searchCapitalPlanText(a: CapitalPlanArgs): string {
     const rows = council.reduce((s, r) => s + r.n, 0);
     L.push(
       `3. The Council's capital list (search_council_capital): ${fmtN(rows)} Council capital row(s) on this line, shown apart, never added to OMB's or CPDB's figures. By report year: ` +
-        council.map((r) => `FY${r.report_year} ${fmtN(r.n)} row(s) ${r.amt == null ? "amount unknown" : dollars(r.amt)}${r.unknown ? ` (${r.unknown} with no amount)` : ""}`).join(" · ")
+        council.map((r) => {
+          const own = r.own ? `${fmtN(r.own)} for FY${r.report_year} itself, ${dollars(r.amt)}` : `none for FY${r.report_year} itself`;
+          const fys = (r.out_fys ?? "").split(",").filter(Boolean).map(Number).sort((x, y) => x - y);
+          const out = r.out_n ? `; out-years, totaled apart: ${fmtN(r.out_n)} for ${fys.map((y) => `FY${y}`).join(", ")}, ${dollars(r.out_amt)}` : "";
+          return `FY${r.report_year} ${fmtN(r.n)} row(s): ${own}${out}${r.unknown ? ` (${r.unknown} with no amount)` : ""}`;
+        }).join(" · ")
     );
   }
   L.push("", PLAN_CAVEAT, "", sourcesFooter(version));

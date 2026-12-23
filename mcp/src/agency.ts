@@ -305,6 +305,15 @@ export function compareAdoptedModifiedText(a: CompareArgs): string {
   const q = { agency: a.agency, unit: a.unit, fiscal_year: year };
   const res = queryAgencyBudget(q);
   if (res.rows.length === 0) return [noMatch(q, res), "", CHECKBOOK_NOTE].join("\n");
+  // A unit number repeats across agencies (056/001 is NYPD's, 095/001 another agency's): a unit
+  // with no agency that matches more than one agency would add unrelated units into one figure.
+  if (a.agency == null && res.agencies.length > 1) {
+    const pairs = res.rows.map((u) => `${u.agency_number}/${u.unit_number} ${u.unit_name} (${u.agency_name})`);
+    throw new AgencyArgError(
+      `unit ${JSON.stringify(a.unit)} matches units in ${res.agencies.length} different agencies in FY${year}, and units of appropriation are only unique within an agency, so they are not added together. ` +
+        `Give agency as well (a number or words from its name). Matches: ${pairs.slice(0, 20).join("; ")}${pairs.length > 20 ? `; and ${pairs.length - 20} more` : ""}. To list them all, use search_agency_budget.`
+    );
+  }
   const L: string[] = [];
   const names = res.agencies.map((g) => `${g.agency_number} ${g.agency_name}`).join("; ");
   const scope = a.unit != null && res.rows.length <= 3 ? res.rows.map((u) => `${u.agency_number}/${u.unit_number} ${u.unit_name}`).join("; ") : names;

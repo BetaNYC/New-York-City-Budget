@@ -4,6 +4,31 @@ All notable changes to `@betanyc/nyc-budget-mcp` are documented here. Format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **`search_capital_plan` no longer adds the Council's out-year capital into a report year's
+  total.** Section 3 summed every row of a report year's list, so HO D003's FY2027 showed
+  $65,878,000: $50,878,000 for FY2027 itself plus a $15,000,000 FY2028 out-year row. Own-year
+  and out-year amounts are now totaled apart, as `search_council_capital` and
+  `compare_capital_to_omb` already did.
+- **`search_capital_plan` refuses filters it cannot apply.** With `project_id`, a `release`,
+  `funding` or `budget_line` was dropped without a word and the answer looked filtered. It is
+  now refused, by name.
+- **A filter on a year that prints no such field says so, never "none found".**
+  `search_council_capital` `budget_line` in FY2016 and `project_id` in FY2015, and
+  `search_disclosure_awards` `mocs_id` before FY2024 and `od_mocs_id` outside FY2009–FY2021,
+  now answer that the field cannot be searched that year (and point to the other MOCS ID
+  where it covers the year). Searched across all years, the answer says which years it could
+  not cover. The years are read from the index, not hard-coded.
+- **An unknown `council_member_id` is said.** In `search_disclosure_awards`,
+  `search_schedule_c_awards` and `search_transparency_changes`, a person ID that no row (or
+  no crosswalk entry) carries now says the lookup could not be done, instead of reading like a
+  Council Member with no awards.
+- **`compare_adopted_modified` refuses a unit that spans agencies.** A unit of appropriation
+  number repeats across agencies, so `unit: "001"` with no agency added 130 agencies' unrelated
+  001 units into one figure. It now lists the matches and asks for `agency`.
+
 ## 2.1.0 — 2026-11-19
 
 ### Added
