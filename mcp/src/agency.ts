@@ -233,6 +233,24 @@ function noMatch(q: AgencyBudgetQuery, res: AgencyBudgetResult): string {
   return `No City agency or unit matches ${what}. agency takes an agency number ('056', '56') or words from its name ('police'); unit takes a unit of appropriation number ('001') or words from its name.`;
 }
 
+/**
+ * Units a word filter chose by a name they carry in another year only (NYPD 056/001 is OPERATIONS
+ * through FY2026 and "SPECIAL OPERATIONS & SUPPORT SERVICES" in FY2027). The answer names that year,
+ * so nobody takes OPERATIONS for a unit called "services" (bench loop 2).
+ */
+function otherNameNote(unit: string | undefined, rows: AgencyBudgetRow[]): string | null {
+  if (unit == null || numberArg(unit)) return null;
+  const ws = words(unit);
+  const hits = rows.filter((r) => !nameMatches(r.unit_name, ws));
+  if (!hits.length) return null;
+  const names = getDb().prepare("SELECT fiscal_year, unit_name FROM agency_budget WHERE agency_number = ? AND unit_number = ? ORDER BY fiscal_year DESC");
+  const said = hits.slice(0, 5).map((r) => {
+    const m = (names.all(r.agency_number, r.unit_number) as { fiscal_year: number; unit_name: string }[]).find((x) => nameMatches(x.unit_name, ws));
+    return `${r.agency_number}/${r.unit_number} ${r.unit_name}${m ? ` (named ${m.unit_name} in FY${m.fiscal_year})` : ""}`;
+  });
+  return `Note: no word of ${JSON.stringify(unit)} is in the FY${rows[0].fiscal_year} name of ${plural(hits.length, "unit")} counted here; matched by the name in another year: ${said.join("; ")}${hits.length > 5 ? `; and ${hits.length - 5} more` : ""}.`;
+}
+
 export interface SearchAgencyArgs {
   agency?: string;
   unit?: string;
@@ -260,6 +278,9 @@ export function searchAgencyBudgetText(a: SearchAgencyArgs): string {
   L.push(`City agency budgets, FY${year}: ${plural(res.agencies.length, "agency", "agencies")}, ${plural(res.rows.length, "unit of appropriation", "units of appropriation")}.`);
   L.push(`Total: adopted ${fig(res.adopted, "adopted", year, newest)}; modified ${fig(res.modified, "modified", year, newest)}.`);
   L.push(GROSS_NOTE);
+  if (a.unit != null) L.push(`Only units matching unit ${JSON.stringify(a.unit)} are counted: each agency's figure below is for those units, not its whole budget.`);
+  const renamed = otherNameNote(a.unit, res.rows);
+  if (renamed) L.push(renamed);
   L.push("");
   if (!filtered) {
     // The whole city: agencies with their totals, largest adopted first.
@@ -270,7 +291,10 @@ export function searchAgencyBudgetText(a: SearchAgencyArgs): string {
     }
   } else {
     let shown = 0;
+    let listed = 0;
     for (const g of res.agencies) {
+      if (shown >= limit) break; // limit covers the agency lines too (bench loop 2)
+      listed++;
       L.push(`${g.agency_number} ${g.agency_name}: adopted ${fig(g.adopted, "adopted", year, newest)} · modified ${fig(g.modified, "modified", year, newest)} (${plural(g.units.length, "unit")}${g.no_adopted ? `; ${g.no_adopted} not in the FY${year} adopted budget` : ""})`);
       for (const u of g.units) {
         if (shown >= limit) break;
@@ -278,7 +302,7 @@ export function searchAgencyBudgetText(a: SearchAgencyArgs): string {
         shown++;
       }
     }
-    if (shown < res.rows.length) L.push(`  … ${res.rows.length - shown} more units not listed (limit ${limit}); the totals above cover all of them.`);
+    if (shown < res.rows.length) L.push(`  … ${res.rows.length - shown} more units${listed < res.agencies.length ? ` and ${plural(res.agencies.length - listed, "more agency", "more agencies")}` : ""} not listed (limit ${limit}); the totals at the top cover all of them.`);
   }
   L.push("");
   L.push(...releaseLines(res.rows, year, newest, meta));
@@ -307,17 +331,20 @@ export function compareAdoptedModifiedText(a: CompareArgs): string {
   if (res.rows.length === 0) return [noMatch(q, res), "", CHECKBOOK_NOTE].join("\n");
   // A unit number repeats across agencies (056/001 is NYPD's, 095/001 another agency's): a unit
   // with no agency that matches more than one agency would add unrelated units into one figure.
-  if (a.agency == null && res.agencies.length > 1) {
+  // The same when agency is a word that names several ("borough president", bench loop 2).
+  if (a.unit != null && res.agencies.length > 1) {
     const pairs = res.rows.map((u) => `${u.agency_number}/${u.unit_number} ${u.unit_name} (${u.agency_name})`);
     throw new AgencyArgError(
       `unit ${JSON.stringify(a.unit)} matches units in ${res.agencies.length} different agencies in FY${year}, and units of appropriation are only unique within an agency, so they are not added together. ` +
-        `Give agency as well (a number or words from its name). Matches: ${pairs.slice(0, 20).join("; ")}${pairs.length > 20 ? `; and ${pairs.length - 20} more` : ""}. To list them all, use search_agency_budget.`
+        `${a.agency == null ? "Give agency as well (a number or words from its name)" : "Give one agency, by number"}. Matches: ${pairs.slice(0, 20).join("; ")}${pairs.length > 20 ? `; and ${pairs.length - 20} more` : ""}. To list them all, use search_agency_budget.`
     );
   }
   const L: string[] = [];
   const names = res.agencies.map((g) => `${g.agency_number} ${g.agency_name}`).join("; ");
   const scope = a.unit != null && res.rows.length <= 3 ? res.rows.map((u) => `${u.agency_number}/${u.unit_number} ${u.unit_name}`).join("; ") : names;
   L.push(`Adopted vs modified, FY${year}: ${scope}`);
+  const renamed = otherNameNote(a.unit, res.rows);
+  if (renamed) L.push(renamed);
   L.push(`Adopted:  ${fig(res.adopted, "adopted", year, newest)}`);
   L.push(`Modified: ${fig(res.modified, "modified", year, newest)}`);
   if (res.modified == null || res.adopted == null) {

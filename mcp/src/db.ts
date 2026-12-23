@@ -528,6 +528,7 @@ export interface CapitalResult {
 const FIELD_YEARS: Record<string, { table: string; year: string }> = {
   budget_line_norm: { table: "capital_council", year: "report_year" },
   project_id_norm: { table: "capital_council", year: "report_year" },
+  district_tokens: { table: "capital_council", year: "report_year" },
   mocs_id: { table: "disclosure", year: "fiscal_year" },
   od_mocs_id: { table: "disclosure", year: "fiscal_year" },
 };

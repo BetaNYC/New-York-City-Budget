@@ -127,3 +127,30 @@ test("compare_adopted_modified: a unit with no agency that spans agencies is ref
   assert.notEqual(ok.isError, true);
   assert.match(text(ok), /Adopted:/);
 });
+
+test("compare_adopted_modified: an agency word that names several is refused with a unit, not summed", async () => {
+  // FAILS if five borough presidents' 001 units are added into one headline.
+  const r = await call("compare_adopted_modified", { fiscal_year: 2025, agency: "borough president", unit: "001" });
+  assert.equal(r.isError, true);
+  assert.match(text(r), /matches units in 5 different agencies/);
+  assert.match(text(r), /Give one agency, by number/);
+  // Without a unit, several whole agencies are still compared together, each named.
+  assert.notEqual((await call("compare_adopted_modified", { fiscal_year: 2025, agency: "borough president" })).isError, true);
+});
+
+test("a unit matched by its name in another year is said, not passed off as this year's", async () => {
+  // FAILS if NYPD's OPERATIONS answers for "services" with no reason.
+  for (const tool of ["compare_adopted_modified", "search_agency_budget"]) {
+    const t = text(await call(tool, { fiscal_year: 2025, agency: "056", unit: "services" }));
+    assert.match(t, /056\/001 OPERATIONS \(named SPECIAL OPERATIONS & SUPPORT SERVICES in FY2027\)/, tool);
+    assert.doesNotMatch(text(await call(tool, { fiscal_year: 2025, agency: "056", unit: "operations" })), /another year/, tool);
+  }
+});
+
+test("search_agency_budget with a unit: limit covers agency lines, and figures are said to be partial", async () => {
+  // FAILS if 130 agency lines print at limit 5, or an agency's 001 figure reads as its whole budget.
+  const t = text(await call("search_agency_budget", { fiscal_year: 2026, unit: "001", limit: 5 }));
+  assert.equal((t.match(/^\d{3} .*: adopted /gm) ?? []).length, 5);
+  assert.match(t, /125 more units and 125 more agencies not listed \(limit 5\)/);
+  assert.match(t, /not its whole budget/);
+});

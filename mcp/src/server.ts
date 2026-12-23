@@ -1598,6 +1598,17 @@ async function callDataTool(name: string, args: Record<string, unknown> | undefi
           years
         );
         if (fields.answer) return textResult(`${fields.answer}\n\n${CAPITAL_CAVEAT}\n\n${CAPITAL_FOOTER}`);
+        // The same for a district in a year with no usable one: FY2018's book prints none, and Open
+        // Data collapsed the FY2019–FY2025 lists (bench loop 2). An all-years search says it below.
+        const noDistrict = yearsWithoutField("district_tokens");
+        if (a.council_district != null && a.fiscal_year != null && noDistrict.includes(a.fiscal_year)) {
+          const why = sources.find((s) => s.report_year === a.fiscal_year)?.source_kind === "pdf_capital_sd"
+            ? "the book that year's rows come from prints no council district"
+            : "NYC Open Data (t474-a92g) stored each district list as one number, so no value there can be trusted";
+          return textResult(
+            `council_district cannot be searched in FY${a.fiscal_year}: ${why}. This is not a "none found". It is searchable in ${yearSpan(years.filter((y) => !noDistrict.includes(y)))}. For FY${a.fiscal_year}, search by sponsor, title, description or borough instead.\n\n${CAPITAL_CAVEAT}\n\n${CAPITAL_FOOTER}`
+          );
+        }
         const res = searchCapital({
           ...a,
           budget_line: line.value,
@@ -1610,7 +1621,7 @@ async function callDataTool(name: string, args: Record<string, unknown> | undefi
             `No matching rows in the Council's capital designations (covers ${yearSpan(years)}; FY2018 is PDF-derived).` +
               (src ? `\nSearched:${src}` : "") +
               (a.council_district != null
-                ? `\nNote: council_district never matches FY2019–FY2025 (t474) rows; their district lists were collapsed by Open Data.`
+                ? `\nNote: council_district never matches rows from ${yearSpan(noDistrict)}, which carry no usable district, so this answer does not cover those years.`
                 : "") +
               fields.notes +
               `\n\n${CAPITAL_CAVEAT}\n\n${CAPITAL_FOOTER}`,

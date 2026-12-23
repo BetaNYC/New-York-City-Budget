@@ -27,7 +27,15 @@ All notable changes to `@betanyc/nyc-budget-mcp` are documented here. Format fol
   Council Member with no awards.
 - **`compare_adopted_modified` refuses a unit that spans agencies.** A unit of appropriation
   number repeats across agencies, so `unit: "001"` with no agency added 130 agencies' unrelated
-  001 units into one figure. It now lists the matches and asks for `agency`.
+  001 units into one figure. It now lists the matches and asks for `agency`, also when `agency`
+  is a word that names several ("borough president").
+- **A unit chosen by its name in another year is said.** `unit: "services"` for NYPD FY2025
+  answered with OPERATIONS and no reason; that unit is called "SPECIAL OPERATIONS & SUPPORT
+  SERVICES" in FY2027. `search_agency_budget` and `compare_adopted_modified` now say so.
+- **`search_agency_budget` with `unit` says each agency's figure covers those units only**, and
+  `limit` now also stops the agency lines: unit 001 listed all 130 agencies at `limit: 5`.
+- **`search_council_capital` `council_district` in FY2018–FY2025 says it cannot be searched**
+  those years, and why, instead of "no matching rows".
 
 ## 2.1.0 — 2026-11-19
 
