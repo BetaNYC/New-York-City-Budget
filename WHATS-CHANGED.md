@@ -7,6 +7,15 @@ This page lists the changes to BetaNYC's New York City Budget site and its AI se
 
 To report a bug in this server or ask for a new feature, open an issue at https://github.com/BetaNYC/New-York-City-Budget/issues.
 
+## 2026-12-23: Later-year Council capital was added into one year's total
+
+- **Tags:** MCP, Correction
+- **What changed:** The answer about OMB's capital commitment plan added the Council's money for later years into the year's own total. For budget line HO D003 it showed $65,878,000 for Fiscal Year 2027, when $50,878,000 was for 2027 and $15,000,000 was for 2028. The two are now shown apart. Asking for one kind of funding no longer switches that answer to an older release of the plan, and the answer now says when the line is in the release with other funding only. Some searches can't be done for some years, because the source doesn't print that field: Council capital budget lines in Fiscal Year 2016, Council capital project IDs in 2015, Council districts for capital in 2018 to 2025, and the two kinds of MOCS ID (the City's contract office number) in the Council's expense disclosure outside the years each is printed. Those searches used to answer "no matching rows", which reads like "nothing was funded". They now say the field can't be searched that year. A Council Member ID that matches no one, a filter that can't apply to a project search, and a unit of appropriation number shared by many agencies are now refused or explained instead of being ignored or added together. When a unit is found by the name it had in another year, the answer says so.
+- **If you used the old numbers:** From November 19, 2026, the Council section of the capital commitment plan answer could show a total that was too high when the Council also listed money for later years. If you quoted one, ask again. If you compared an agency's adopted and modified budget by unit number without naming the agency, the figure added unrelated units from many agencies; ask again with the agency. If you asked about the plan with a funding filter, check which release the answer used.
+- **Who it affects:** People who use the server with an AI assistant.
+- **MCP version:** [nyc-budget-mcp 2.2.0](mcp/CHANGELOG.md#220--2026-12-23)
+- **More detail:** [The issue](https://github.com/BetaNYC/New-York-City-Budget/issues/358) · [The fix](https://github.com/BetaNYC/New-York-City-Budget/pull/359)
+
 ## 2026-11-19: Server tools say they only read, and more answers link to the City's data
 
 - **Tags:** MCP

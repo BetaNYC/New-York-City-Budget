@@ -492,6 +492,9 @@ New-York-City-Budget/
   tools and [`WHATS-CHANGED.md`](WHATS-CHANGED.md) ([#310](https://github.com/BetaNYC/New-York-City-Budget/issues/310));
   and an explorer whose common pages load in under 1 MB on a phone
   ([#301](https://github.com/BetaNYC/New-York-City-Budget/issues/301)).
+- **2.2.0 (2026-12-23, tagged by a maintainer):** MCP answer fixes
+  ([#358](https://github.com/BetaNYC/New-York-City-Budget/issues/358)): the Council's later-year
+  capital is no longer added into a year's own total, and a search that cannot be done says so.
 
 More: [`mcp/CHANGELOG.md`](mcp/CHANGELOG.md), [`data/retired/README.md`](data/retired/README.md),
 [`code/PARSING.md`](code/PARSING.md) (how each old file was made), and

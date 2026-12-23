@@ -1,5 +1,5 @@
 /**
- * What the release says about itself (the 2.1.0 docs sweep, epic #312): one release date
+ * What the release says about itself (written for the 2.1.0 docs sweep, epic #312; any version since #358): one release date
  * everywhere, and listings that fit their registries. Each test says what result would make it FAIL.
  */
 import { test } from "node:test";
@@ -14,11 +14,15 @@ const read = (rel) => readFileSync(join(REPO, rel), "utf8");
 const PKG = JSON.parse(read("mcp/package.json"));
 const SERVER = JSON.parse(read("mcp/server.json"));
 
-// This stack's entry (epic #334). Its title may not change while it is Unreleased (whats_changed.py).
-const STACK_TITLE = "Server tools say they only read, and more answers link to the City's data";
-// The 2.1.0 entry already on main, dated 2026-11-14 before the tag and so treated as published
-// by the append-only check: it keeps its date until tag day, when #312 sets the real one.
-const MAIN_TITLE = "Server adds City agency budgets, FY2027 changes and Council Members by person";
+// This release's own entry in WHATS-CHANGED.md. Set it when the version is bumped.
+const RELEASE_TITLE = "Later-year Council capital was added into one year's total";
+// What 2.1.0 says of itself. History: a later version never changes it.
+const V210 = [
+  ["DATA-ANOMALIES.md", "**Since 2.1.0 (#270, 2026-11-19): one year rule.**"],
+  ["README.md", "**2.1.0 (2026-11-19, tagged by a maintainer):**"],
+  ["WHATS-CHANGED.md", "## 2026-11-19: Server adds City agency budgets, FY2027 changes and Council Members by person"],
+  ["WHATS-CHANGED.md", "## 2026-11-19: Server tools say they only read, and more answers link to the City's data"],
+];
 
 /** WHATS-CHANGED.md's entry headings, in order: { date (null if Unreleased), title }. */
 function entries() {
@@ -37,16 +41,16 @@ test("at most one Unreleased entry, and only as the first entry", () => {
 
 test("the release date is the same in every place that states it", () => {
   // FAILS if the CHANGELOG's date for this version is changed and one of the others is not; or,
-  // before the tag (CHANGELOG "— Unreleased"), if this stack's entry is not the Unreleased first
+  // before the tag (CHANGELOG "— Unreleased"), if this release's entry is not the Unreleased first
   // entry linking the CHANGELOG with no anchor, or the other places disagree on their placeholder date.
   const v = PKG.version;
   const heading = new RegExp(`^## ${v.replaceAll(".", "\\.")} — (\\d{4}-\\d{2}-\\d{2}|Unreleased)$`, "m").exec(read("mcp/CHANGELOG.md"))?.[1];
   assert.ok(heading, `CHANGELOG.md has a ${v} heading, dated or "— Unreleased"`);
   const all = entries();
   if (heading === "Unreleased") {
-    // Before the tag: this stack's entry is the one Unreleased entry, first, and its MCP version
+    // Before the tag: this release's entry is the one Unreleased entry, first, and its MCP version
     // link names the CHANGELOG with no anchor (a "— Unreleased" heading's anchor changes on tag day).
-    assert.deepEqual(all[0], { date: null, title: STACK_TITLE });
+    assert.deepEqual(all[0], { date: null, title: RELEASE_TITLE });
     const body = read("WHATS-CHANGED.md").split(/^## /m)[1];
     assert.ok(body.includes(`- **MCP version:** [nyc-budget-mcp ${v}](mcp/CHANGELOG.md)\n`), "the MCP version link is not mcp/CHANGELOG.md with no anchor");
   }
@@ -56,12 +60,15 @@ test("the release date is the same in every place that states it", () => {
   const places = [
     ["mcp/README.md", `**Version ${v}** (${date})`],
     ["README.md", `**${v} (${date}, tagged by a maintainer):**`],
-    ["DATA-ANOMALIES.md", `**Since ${v} (#270, ${date}): one year rule.**`],
-    ["WHATS-CHANGED.md", `## ${date}: ${MAIN_TITLE}`],
   ];
-  if (heading !== "Unreleased") places.push(["WHATS-CHANGED.md", `## ${date}: ${STACK_TITLE}`]);
+  if (heading !== "Unreleased") places.push(["WHATS-CHANGED.md", `## ${date}: ${RELEASE_TITLE}`]);
   for (const [file, text] of places) assert.ok(read(file).includes(text), `${file} lacks: ${text}`);
-  if (heading !== "Unreleased") assert.ok(!all.some((e) => e.date === null && e.title === STACK_TITLE), `${v} is dated but its entry is still Unreleased`);
+  if (heading !== "Unreleased") assert.ok(!all.some((e) => e.date === null && e.title === RELEASE_TITLE), `${v} is dated but its entry is still Unreleased`);
+});
+
+test("what 2.1.0 says of itself keeps its own version and date", () => {
+  // FAILS if a later version bump rewrites 2.1.0's history, such as when the one year rule began.
+  for (const [file, text] of V210) assert.ok(read(file).includes(text), `${file} lacks: ${text}`);
 });
 
 test("the MCP Registry description fits the Registry's limit and says what ships", () => {
