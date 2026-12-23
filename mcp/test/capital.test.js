@@ -222,7 +222,9 @@ test("council_district matches a district inside the workbook's list, never a t4
   assert.ok(text.includes(ownLine(want)));
   assert.match(text, /Rows from FY2019–FY2025 \(NYC Open Data t474-a92g\) never match it/);
   const t474 = await cap({ council_district: 3, fiscal_year: 2022 });
-  assert.match(t474.text, /^No matching rows/);
+  assert.match(t474.text, /^council_district cannot be searched in FY2022: .*Open Data.*not a "none found"/);
+  const pdf = await cap({ council_district: 1, fiscal_year: 2018 });
+  assert.match(pdf.text, /^council_district cannot be searched in FY2018: .*prints no council district.*searchable in FY2015–FY2017, FY2026–FY2027/);
   const bad = await cap({ council_district: 100 });
   assert.equal(bad.isError, true);
 });

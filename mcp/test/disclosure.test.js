@@ -379,7 +379,8 @@ test("council_member_id is exact: Levin (7567) and Levine (7634) never blend (#7
 
 test("council_member_id refuses a non-ID and finds nothing for an unknown one (#72)", async () => {
   // FAILS if 'Levin' or '75 67' is accepted as an ID (it would match nothing, silently), or if
-  // an unknown numeric ID is an error rather than an empty answer.
+  // an unknown numeric ID is an error rather than an answer. The answer says the ID is unknown,
+  // never "No matching designations", which reads like a member with no awards (test bench, 2026-12-23).
   for (const bad of ["Levin", "75 67", "-1"]) {
     const res = await call({ council_member_id: bad });
     assert.equal(res.isError, true, bad);
@@ -387,7 +388,8 @@ test("council_member_id refuses a non-ID and finds nothing for an unknown one (#
   }
   const none = await call({ council_member_id: "1" });
   assert.equal(none.isError, false);
-  assert.match(none.text, /No matching designations/);
+  assert.match(none.text, /council_member_id 1 is not the Legistar person ID of any Council Member/);
+  assert.doesNotMatch(none.text, /No matching designations/);
 });
 
 test("a name from the export-time roster says its person had no vote that year (#72)", async () => {

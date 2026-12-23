@@ -185,3 +185,15 @@ test("a single-person name with a sponsor-only match says those rows are not res
   const { text } = await call("search_schedule_c_awards", { member: "Brannan", limit: 1 });
   assert.match(text, /match the member filter only in the sponsor or delegation column/);
 });
+
+test("an unknown council_member_id is said, never read as a member with no rows", async () => {
+  // FAILS if a person ID the crosswalk does not hold answers like a member with no rows (the
+  // test-bench finding of 2026-12-23, here in the PDF tools).
+  for (const tool of ["search_schedule_c_awards", "search_transparency_changes"]) {
+    const r = await call(tool, { council_member_id: "999999" });
+    assert.match(r.text, /council_member_id 999999 is not a Legistar person ID in the member crosswalk/, tool);
+    // A known ID keeps its own line.
+    const k = await call(tool, { council_member_id: LEVIN, fiscal_year: 2018 });
+    assert.doesNotMatch(k.text, /is not a Legistar person ID/, tool);
+  }
+});

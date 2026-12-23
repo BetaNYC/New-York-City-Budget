@@ -24,6 +24,8 @@ import {
   searchDisclosure,
   listDisclosureYears,
   searchCapital,
+  yearsWithoutField,
+  disclosureMemberIdKnown,
   listCapitalSources,
   compareCapitalToOmb,
   listOmbComparisonYears,
@@ -108,6 +110,35 @@ function yearSpan(years: number[]): string {
     i = j + 1;
   }
   return parts.join(", ") || "(none)";
+}
+
+/**
+ * An exact-ID filter on a year that prints no such ID (yearsWithoutField): the field does not
+ * exist there, so the search is said to be impossible, never answered as "none found".
+ * Returns the plain answer when the asked year lacks the field, else the note for an all-years
+ * search, which cannot cover those years.
+ */
+function fieldYearCheck(
+  filters: { arg: string; column: Parameters<typeof yearsWithoutField>[0]; given: boolean; what: string; hint?: (fy: number) => string }[],
+  fiscalYear: number | undefined,
+  allYears: number[]
+): { answer?: string; notes: string } {
+  const notes: string[] = [];
+  for (const f of filters.filter((x) => x.given)) {
+    const without = yearsWithoutField(f.column);
+    const withField = allYears.filter((y) => !without.includes(y));
+    const printed = withField.length ? ` ${f.arg} is printed in ${yearSpan(withField)}.` : "";
+    if (fiscalYear != null && without.includes(fiscalYear))
+      return {
+        answer:
+          `${f.arg} cannot be searched in FY${fiscalYear}: no FY${fiscalYear} row prints ${f.what}, so this lookup cannot show whether a matching row exists. This is not a "none found".${printed}` +
+          (f.hint ? ` ${f.hint(fiscalYear)}` : ""),
+        notes: "",
+      };
+    if (fiscalYear == null && without.length)
+      notes.push(`Note: ${f.arg} cannot match ${yearSpan(without)}, which print no ${f.what}; this answer does not cover ${without.length > 1 ? "those years" : "that year"}.${printed}`);
+  }
+  return { notes: notes.length ? `\n${notes.join("\n")}` : "" };
 }
 
 // ===========================================================================
@@ -724,7 +755,9 @@ function memberIdLines(r: MemberIdReport | null, members: MemberCrosswalk, famil
     r.printed.length
       ? `council_member_id ${r.id} is ${members.person(r.id)}. Counted: the rows whose printed member resolves to that person for its year: ` +
         r.printed.map((p) => `'${p.council_member}' (${yearSpan(p.years)})`).join(", ") + "."
-      : `No ${PDF_FAMILY_LABEL[family]} row's printed member resolves to Legistar person ${r.id}${members.names.has(r.id) ? ` (${members.names.get(r.id)})` : ""}.`,
+      : members.names.has(r.id)
+        ? `No ${PDF_FAMILY_LABEL[family]} row's printed member resolves to Legistar person ${r.id} (${members.names.get(r.id)}).`
+        : `council_member_id ${r.id} is not a Legistar person ID in the member crosswalk for any year, so this lookup could not be done: it is not a finding that a member had no rows. Check the ID (a council district number is not a person ID), or search by name with member.`,
   ];
   if (r.not_counted.length)
     L.push(
@@ -1481,9 +1514,31 @@ async function callDataTool(name: string, args: Record<string, unknown> | undefi
             `FY${asked.fiscal_year} is not in the disclosure dataset: ${noteText(asked.note)}\n\n` +
               `The workbook is kept in the source repo (${asked.source_path}, Internet Archive capture ${asked.wayback_timestamp}, sha256 ${asked.sha256.slice(0, 12)}) but its rows are not served.\n\n${coverage}\n\n${DISCLOSURE_FOOTER}`
           );
+        const loadedYears = years.filter((y) => y.loaded).map((y) => y.fiscal_year);
+        const odYears = loadedYears.filter((y) => !yearsWithoutField("od_mocs_id").includes(y));
+        const mocsYears = loadedYears.filter((y) => !yearsWithoutField("mocs_id").includes(y));
+        const fields = fieldYearCheck(
+          [
+            { arg: "mocs_id", column: "mocs_id", given: a.mocs_id != null, what: "workbook MOCS ID",
+              hint: (fy) => (odYears.includes(fy) ? `For FY${fy}, NYC Open Data's MOCS ID for the same designation is searchable as od_mocs_id.` : "") },
+            { arg: "od_mocs_id", column: "od_mocs_id", given: a.od_mocs_id != null, what: "NYC Open Data MOCS ID",
+              hint: (fy) => (mocsYears.includes(fy) ? `For FY${fy}, the workbook's own MOCS ID is searchable as mocs_id.` : "") },
+          ],
+          a.fiscal_year,
+          loadedYears
+        );
+        if (fields.answer) return textResult(`${fields.answer}\n\n${coverage}\n\n${DISCLOSURE_FOOTER}`);
+        const memberId = a.council_member_id == null ? undefined : String(a.council_member_id).trim();
+        // An ID no row carries is said plainly: a typo or a district number must not read as a
+        // Council Member with no designations.
+        if (memberId != null && !disclosureMemberIdKnown(memberId))
+          return textResult(
+            `council_member_id ${memberId} is not the Legistar person ID of any Council Member in the disclosure (${yearSpan(loadedYears)}), so this lookup could not be done: it is not a finding that a member had no designations. ` +
+              `Check the ID (a council district number is not a person ID), or search by name with council_member.\n\n${coverage}\n\n${DISCLOSURE_FOOTER}`
+          );
         const res = searchDisclosure({
           ...a,
-          council_member_id: a.council_member_id == null ? undefined : String(a.council_member_id).trim(),
+          council_member_id: memberId,
         });
         if (res.matched === 0) {
           const loaded = years.filter((y) => y.loaded).map((y) => y.fiscal_year);
@@ -1492,11 +1547,11 @@ async function callDataTool(name: string, args: Record<string, unknown> | undefi
             .map((s) => ` FY${s.fiscal_year} is from ${s.file}, sheet "${s.sheet}", retrieved ${s.retrieved}.`)
             .join("");
           return textResult(withWordNote(
-            `No matching designations in the Council's expense funding disclosure (covers ${yearSpan(loaded)}).${snap}\n\n${coverage}\n\n${DISCLOSURE_CAVEAT}\n\n${DISCLOSURE_FOOTER}`,
+            `No matching designations in the Council's expense funding disclosure (covers ${yearSpan(loaded)}).${snap}${fields.notes}\n\n${coverage}\n\n${DISCLOSURE_CAVEAT}\n\n${DISCLOSURE_FOOTER}`,
             res.word_filters, a.whole_word
           ));
         }
-        return textResult(withWordNote(`${disclosureText(res, coverage)}\n\n${DISCLOSURE_FOOTER}`, res.word_filters, a.whole_word));
+        return textResult(withWordNote(`${disclosureText(res, coverage)}${fields.notes}\n\n${DISCLOSURE_FOOTER}`, res.word_filters, a.whole_word));
       }
 
       case "search_council_capital": {
@@ -1534,6 +1589,26 @@ async function callDataTool(name: string, args: Record<string, unknown> | undefi
           const why = `FY${a.fiscal_year} is outside the dataset.`;
           return textResult(`${why} The Council capital list covers ${yearSpan(years)}.\n\n${CAPITAL_CAVEAT}\n\n${CAPITAL_FOOTER}`);
         }
+        const fields = fieldYearCheck(
+          [
+            { arg: "budget_line", column: "budget_line_norm", given: line.value != null, what: "budget lines", hint: () => "Search that year by title, description, sponsor or borough instead." },
+            { arg: "project_id", column: "project_id_norm", given: a.project_id != null, what: "project IDs", hint: () => "Search that year by title, description, sponsor or borough instead." },
+          ],
+          a.fiscal_year,
+          years
+        );
+        if (fields.answer) return textResult(`${fields.answer}\n\n${CAPITAL_CAVEAT}\n\n${CAPITAL_FOOTER}`);
+        // The same for a district in a year with no usable one: FY2018's book prints none, and Open
+        // Data collapsed the FY2019–FY2025 lists (bench loop 2). An all-years search says it below.
+        const noDistrict = yearsWithoutField("district_tokens");
+        if (a.council_district != null && a.fiscal_year != null && noDistrict.includes(a.fiscal_year)) {
+          const why = sources.find((s) => s.report_year === a.fiscal_year)?.source_kind === "pdf_capital_sd"
+            ? "the book that year's rows come from prints no council district"
+            : "NYC Open Data (t474-a92g) stored each district list as one number, so no value there can be trusted";
+          return textResult(
+            `council_district cannot be searched in FY${a.fiscal_year}: ${why}. This is not a "none found". It is searchable in ${yearSpan(years.filter((y) => !noDistrict.includes(y)))}. For FY${a.fiscal_year}, search by sponsor, title, description or borough instead.\n\n${CAPITAL_CAVEAT}\n\n${CAPITAL_FOOTER}`
+          );
+        }
         const res = searchCapital({
           ...a,
           budget_line: line.value,
@@ -1546,13 +1621,14 @@ async function callDataTool(name: string, args: Record<string, unknown> | undefi
             `No matching rows in the Council's capital designations (covers ${yearSpan(years)}; FY2018 is PDF-derived).` +
               (src ? `\nSearched:${src}` : "") +
               (a.council_district != null
-                ? `\nNote: council_district never matches FY2019–FY2025 (t474) rows; their district lists were collapsed by Open Data.`
+                ? `\nNote: council_district never matches rows from ${yearSpan(noDistrict)}, which carry no usable district, so this answer does not cover those years.`
                 : "") +
+              fields.notes +
               `\n\n${CAPITAL_CAVEAT}\n\n${CAPITAL_FOOTER}`,
             res.word_filters, a.whole_word
           ));
         }
-        return textResult(withWordNote(`${capitalText(res, a.council_district != null)}\n\n${CAPITAL_FOOTER}`, res.word_filters, a.whole_word));
+        return textResult(withWordNote(`${capitalText(res, a.council_district != null)}${fields.notes}\n\n${CAPITAL_FOOTER}`, res.word_filters, a.whole_word));
       }
 
       case "compare_capital_to_omb": {
@@ -1590,6 +1666,16 @@ async function callDataTool(name: string, args: Record<string, unknown> | undefi
             limit: z.number().int().optional(),
           }).strict(), args);
         if (a.budget_line == null && a.project_id == null) return errorResult("give a budget_line or project_id.");
+        // A filter that cannot apply is refused, never dropped: project mode reads one CPDB version
+        // by project, so a plan release, OMB's funding split, or a second key would be ignored.
+        if (a.project_id != null) {
+          const unused = (["budget_line", "release", "funding"] as const).filter((k) => a[k] != null);
+          if (unused.length)
+            return errorResult(
+              `${unused.join(" and ")} cannot be used with project_id: a project_id answer is one CPDB version's totals and commitments for the project, on every line, City and Non-City apart, and has no plan release or OMB funding filter. ` +
+                `For OMB's plan by release or funding, call with budget_line (and no project_id).`
+            );
+        }
         const line = budgetLineArg(a.budget_line);
         if (line.error) return errorResult(line.error);
         const guard = limitError(a.limit);

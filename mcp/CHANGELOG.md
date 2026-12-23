@@ -4,6 +4,48 @@ All notable changes to `@betanyc/nyc-budget-mcp` are documented here. Format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **A `search_capital_plan` funding filter no longer moves the default release.** PV D264 with
+  `funding` NON CITY answered from the 2020-01-16 release instead of the newest, 2026-09-28, and
+  with that release named it said the line was not in it, though the line is there with CITY
+  funding. The default release is now the newest with the line in any funding. When the line is
+  in the release but not with the funding asked, the answer says so, shows the funding it has,
+  and lists the other releases with the asked funding as history.
+- **A unit matched by another year's name no longer says "no word of" the search is in its
+  name** when only some words are missing ("special operations" for OPERATIONS). It now says the
+  name does not contain every word asked.
+- **`search_capital_plan` no longer adds the Council's out-year capital into a report year's
+  total.** Section 3 summed every row of a report year's list, so HO D003's FY2027 showed
+  $65,878,000: $50,878,000 for FY2027 itself plus a $15,000,000 FY2028 out-year row. Own-year
+  and out-year amounts are now totaled apart, as `search_council_capital` and
+  `compare_capital_to_omb` already did.
+- **`search_capital_plan` refuses filters it cannot apply.** With `project_id`, a `release`,
+  `funding` or `budget_line` was dropped without a word and the answer looked filtered. It is
+  now refused, by name.
+- **A filter on a year that prints no such field says so, never "none found".**
+  `search_council_capital` `budget_line` in FY2016 and `project_id` in FY2015, and
+  `search_disclosure_awards` `mocs_id` before FY2024 and `od_mocs_id` outside FY2009–FY2021,
+  now answer that the field cannot be searched that year (and point to the other MOCS ID
+  where it covers the year). Searched across all years, the answer says which years it could
+  not cover. The years are read from the index, not hard-coded.
+- **An unknown `council_member_id` is said.** In `search_disclosure_awards`,
+  `search_schedule_c_awards` and `search_transparency_changes`, a person ID that no row (or
+  no crosswalk entry) carries now says the lookup could not be done, instead of reading like a
+  Council Member with no awards.
+- **`compare_adopted_modified` refuses a unit that spans agencies.** A unit of appropriation
+  number repeats across agencies, so `unit: "001"` with no agency added 130 agencies' unrelated
+  001 units into one figure. It now lists the matches and asks for `agency`, also when `agency`
+  is a word that names several ("borough president").
+- **A unit chosen by its name in another year is said.** `unit: "services"` for NYPD FY2025
+  answered with OPERATIONS and no reason; that unit is called "SPECIAL OPERATIONS & SUPPORT
+  SERVICES" in FY2027. `search_agency_budget` and `compare_adopted_modified` now say so.
+- **`search_agency_budget` with `unit` says each agency's figure covers those units only**, and
+  `limit` now also stops the agency lines: unit 001 listed all 130 agencies at `limit: 5`.
+- **`search_council_capital` `council_district` in FY2018–FY2025 says it cannot be searched**
+  those years, and why, instead of "no matching rows".
+
 ## 2.1.0 — 2026-11-19
 
 ### Added
