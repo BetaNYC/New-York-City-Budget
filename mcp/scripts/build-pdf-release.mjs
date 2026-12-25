@@ -101,6 +101,8 @@ async function main() {
   db.exec("CREATE INDEX idx_pdf_sc_sub ON pdf_schedule_c_subawards(fiscal_year, parent_award_id)");
   db.exec("CREATE INDEX idx_pdf_sc_disc ON pdf_sc_disclosure(fiscal_year, award_id)");
   db.exec("CREATE INDEX idx_pdf_tr_year ON pdf_transparency(fiscal_year)");
+  // search_capital_book looks for each row in the book's other part; without this it reads the whole table per row.
+  db.exec("CREATE INDEX idx_pdf_cap_sub ON pdf_capital_sd(fiscal_year, sub_id)");
   db.exec("CREATE INDEX idx_pdf_review ON pdf_review(fiscal_year, family, review_id)");
   db.exec("VACUUM");
   // The PDFs the rows cite, with the sha256 each row carries (checked against the bytes by the build).

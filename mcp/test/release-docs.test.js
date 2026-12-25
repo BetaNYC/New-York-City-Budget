@@ -15,7 +15,7 @@ const PKG = JSON.parse(read("mcp/package.json"));
 const SERVER = JSON.parse(read("mcp/server.json"));
 
 // This release's own entry in WHATS-CHANGED.md. Set it when the version is bumped.
-const RELEASE_TITLE = "Later-year Council capital was added into one year's total";
+const RELEASE_TITLE = "The capital book search answers right away";
 // What 2.1.0 says of itself. History: a later version never changes it.
 const V210 = [
   ["DATA-ANOMALIES.md", "**Since 2.1.0 (#270, 2026-11-19): one year rule.**"],

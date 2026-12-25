@@ -12,6 +12,9 @@ Four more tools answer from the **checked tables BetaNYC reads from the Council'
 tables are an **optional download** (about 17 MB; 115 MB on disk), not part of the package: see
 [The checked PDF tables](#the-checked-pdf-tables-optional-download).
 
+> **Version 2.2.1** (2026-12-25) makes `search_capital_book` fast with no year given. The change is in
+> the PDF tables download, so `download --pdf-tables` brings it; no tool changed.
+>
 > **Version 2.2.0** (2026-12-23) fixes answers; no tool was added or removed.
 > `search_capital_plan` no longer adds the Council's later-year capital into a year's own total,
 > and searches that cannot be done now say so instead of reading as "none found" (#358).
@@ -416,8 +419,8 @@ or once at start-up with `NYC_BUDGET_PDF_DATA` set (#337).
 
 **Releases.** The releases are listed on
 [GitHub](https://github.com/BetaNYC/New-York-City-Budget/releases); the data releases' tags start
-with `pdf-tables-`, and the downloader takes the newest. As of 2026-10-24 that is
-`pdf-tables-2026-10-24-260d16e` (a hand run from commit `260d16e`): 36 family-years, all
+with `pdf-tables-`, and the downloader takes the newest. On 2026-10-24, for example, that
+was `pdf-tables-2026-10-24-260d16e` (a hand run from commit `260d16e`): 36 family-years, all
 `reviewed` (17.4 MB of tables), and 126 PDFs (148 MB). The first was
 `pdf-tables-2026-10-23-5bab77c`, published on 2026-10-23 from commit `5bab77c`.
 

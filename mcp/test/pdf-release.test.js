@@ -20,6 +20,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, sy
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import Database from "better-sqlite3";
 import { pickRelease, RELEASE_TAG_PREFIX } from "../dist/pdfdata.js";
 import { ASSET_LIST, releaseNotes, releaseTag, verifyRelease } from "../scripts/verify-pdf-release.mjs";
 
@@ -82,6 +83,17 @@ test("pretest's release verifies, and the upload list is the manifest's files wi
   const assets = readFileSync(join(dir, ASSET_LIST), "utf8").trim().split("\n");
   assert.deepEqual(assets, [...MANIFEST.files.map((f) => f.name), "pdf-tables.manifest.json"]);
   assert.ok(!assets.includes("pdf-tables.db"), "the unpacked tables are never uploaded");
+});
+
+test("the capital book's other-part lookup uses an index, not a full read per row", () => {
+  const db = new Database(join(RELEASE, "pdf-tables.db"), { readonly: true });
+  const plan = db
+    .prepare(`EXPLAIN QUERY PLAN SELECT COUNT(*) FROM pdf_capital_sd c WHERE EXISTS (SELECT 1 FROM pdf_capital_sd o
+      WHERE o.part = 'II' AND o.fiscal_year = c.fiscal_year AND o.sub_id = c.sub_id AND o.budget_line IS c.budget_line)`)
+    .all()
+    .map((r) => r.detail);
+  db.close();
+  assert.ok(plan.some((d) => /^SEARCH o .*INDEX idx_pdf_cap_sub/.test(d)), plan.join("\n"));
 });
 
 test("a local build is never publishable: scope local, a commit not on origin/main", async () => {
