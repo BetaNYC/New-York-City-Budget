@@ -7,6 +7,14 @@ This page lists the changes to BetaNYC's New York City Budget site and its AI se
 
 To report a bug in this server or ask for a new feature, open an issue at https://github.com/BetaNYC/New-York-City-Budget/issues.
 
+## Unreleased: The capital book search answers right away
+
+- **Tags:** MCP
+- **What changed:** Searching the Council's capital budget book without naming a year could take up to a minute, and the server answered nobody else while it worked. It now takes well under a second. The answers are the same. The change is in the optional download of tables read from the Council's budget documents, so if you run the server yourself, download those tables again to get it.
+- **Who it affects:** People who use the server with an AI assistant.
+- **MCP version:** [nyc-budget-mcp 2.2.1](mcp/CHANGELOG.md)
+- **More detail:** [The fix](https://github.com/BetaNYC/New-York-City-Budget/pull/361)
+
 ## 2026-12-23: Later-year Council capital was added into one year's total
 
 - **Tags:** MCP, Correction

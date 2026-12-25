@@ -4,13 +4,13 @@ All notable changes to `@betanyc/nyc-budget-mcp` are documented here. Format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 2.2.1 — Unreleased
 
 ### Fixed
 - **`search_capital_book` answers a broad question in well under a second.** With no filter it took
   up to a minute, and the server answered nothing else while it ran: the PDF tables had no index for
-  finding a project in the book's other part. The index is in the tables download, so it needs a new
-  `pdf-tables-*` release and no new npm version.
+  finding a project in the book's other part. The index is in the tables download, so it
+  reaches people with a new `pdf-tables-*` release; the package's own code did not change.
 
 ## 2.2.0 — 2026-12-23
 
