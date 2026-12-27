@@ -513,7 +513,7 @@ which describes the old files in detail.
 | **[NYC Independent Budget Office, Data Center](https://www.ibo.nyc.gov/content/data-center)** | Citywide and agency spending and revenue over decades, debt, headcount | None at the award level. IBO is the context this data sits in |
 | **[NYC OMB budget publications](https://www.nyc.gov/site/omb/publications/publications.page)** | The printed budget the agency figures are checked against | The agency half's check uses OMB's FY2026 Adopted Budget |
 | **[NYC Open Data: City Council Discretionary Funding](https://data.cityofnewyork.us/dataset/4d7f-74pe)** | Council awards, FY2009–FY2021 | Overlaps the disclosure for FY2009 and FY2011–FY2021; stopped updating in April 2021. Compared row by row in [`research/2026-10-14-open-data-vs-disclosure-diff.md`](research/2026-10-14-open-data-vs-disclosure-diff.md) |
-| **[NYC Checkbook](https://www.checkbooknyc.com)** (Comptroller) | Actual spending and registered contracts | Join on EIN to ask whether an award became a contract; compare an agency's budget with what it spent |
+| **[NYC Checkbook](https://www.checkbooknyc.com)** (Comptroller) | Actual spending and registered contracts | Search by organization name to see what the City paid a group (Checkbook's files have no EIN, and a matching name is not proof); compare an agency's budget with what it spent |
 | **[NYC Council budget pages](https://council.nyc.gov/budget/)** | The documents the Council half reads | This repo is the structured, checked version |
 
 A source-by-source crosswalk:

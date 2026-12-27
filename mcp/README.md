@@ -688,7 +688,7 @@ See the full directory, with install details for each, at
 
 This server pairs directly with:
 
-- **[nyc-checkbook-mcp](https://github.com/BetaNYC/nyc-checkbook-mcp)**: look up an organization's contracts, payments and spending in Checkbook by EIN or name, alongside its Council designations here.
+- **[nyc-checkbook-mcp](https://github.com/BetaNYC/nyc-checkbook-mcp)**: look up an organization's payments in Checkbook by name, and its contracts from those payments (Checkbook's files have no EIN), alongside its Council designations here.
 - **[nyc-council-mcp](https://github.com/BetaNYC/nyc-council-mcp)**: the Council's legislation, sponsors and votes from Legistar, including the resolutions that adopt and modify the budget. (This server's 1.x `get_legistar_link` is retired; see the migration table.)
 
 > **Working with the wider NYC Open Data portal?** NYC Open Data hosts a related
@@ -702,11 +702,12 @@ This server pairs directly with:
 Join keys, ordered by reliability: **EIN** (org-level, exact, but pools fiscal-sponsor
 programs) › **MOCS ID** (FY2024+ in the Council's workbook; FY2009–FY2021 from NYC Open Data as
 `od_mocs_id`; *unverified as a contract key and not stable across disclosure snapshots*) ›
-**budget line** (capital, shared with OMB) › **organization name** (display only; never join on it).
+**budget line** (capital, shared with OMB) › **organization name** (display only; never join on it, except to
+look up a payee in Checkbook NYC, which has no EIN; check each match by hand).
 
-### 1. Follow an organization's money — EIN → `nyc-checkbook-mcp` + IRS 990
-- **Chain:** `search_disclosure_awards({ ein })` → `nyc-checkbook-mcp` `search_spending` / `search_contracts` → IRS Form 990 by EIN ([ProPublica Nonprofit Explorer](https://projects.propublica.org/nonprofits/)).
-- **Caveat:** narrow fiscal-sponsor EINs by `legal_name` or `program_name`; in Checkbook, search the registered payee name, which may be the sponsor's.
+### 1. Follow an organization's money — name → `nyc-checkbook-mcp`, EIN → IRS 990
+- **Chain:** `search_disclosure_awards({ ein })` → `nyc-checkbook-mcp` `search_spending` with `payee_name`, then `get_contract` with the `contract_id` on a payment → IRS Form 990 by EIN ([ProPublica Nonprofit Explorer](https://projects.propublica.org/nonprofits/)).
+- **Caveat:** narrow fiscal-sponsor EINs by `legal_name` or `program_name`; Checkbook has no EIN, so search the registered payee name, which may be the sponsor's or spelled differently. A payment to a payee is not proof that a given award was paid.
 
 ### 2. Did this designation become a registered contract? — MOCS ID → `nyc-checkbook-mcp`
 - **Chain:** `search_disclosure_awards({ mocs_id })` → `nyc-checkbook-mcp` `search_contracts` / `get_contract`.
