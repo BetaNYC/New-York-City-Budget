@@ -293,7 +293,7 @@ Links each budget **source document** to its NYC Council **Legistar** legislativ
 
 ## How the files join
 
-- **`ein`** — the primary cross-system key (award ↔ transparency ↔ external IRS 990 / Checkbook). 9 digits, no hyphens. Watch the fiscal-sponsor pooling caveat above.
+- **`ein`** — the primary cross-system key (award ↔ transparency ↔ external IRS 990). 9 digits, no hyphens. Checkbook NYC's files have no EIN; match those by organization name and check each match. Watch the fiscal-sponsor pooling caveat above.
 - **`(ein, amount)`** — the join between the expense-disclosure dataset and the Schedule C award files, as a multiset within one fiscal year. Never `ein` alone (fiscal sponsors), never the sponsoring member (the disclosure's roster is export-time).
 - **`mocs_id`** — expense disclosure, FY2024+ only: a per-row identifier within one snapshot. Not stable across snapshots; a join to registered contracts / Checkbook is unverified.
 - **`initiative_canonical`** — the stable key for tracking one initiative across years in the combined roll-ups. Join on this, not the raw `initiative`, for longitudinal analysis (the City's spelling of an initiative drifts year to year — see DATA-ANOMALIES #17).
