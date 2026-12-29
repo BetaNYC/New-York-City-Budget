@@ -163,6 +163,13 @@ printed, not where services were delivered.
 | `zip_status` | How `zip` was read: `valid`, `padded`, `trimmed`, `repaired_extra_digit`, `ambiguous_extra_digit` (no `zip`), `not_a_zcta` (not verified, not fake), `state_mismatch`, `invalid` (no `zip`), `blank` (no `zip`); and from the address check (#247), `repaired_by_address` (was `ambiguous_extra_digit`: the street address matches exactly one NYC address in the City's PAD file, whose ZIP is one of the candidates; `zip` = that ZIP) and `nyc_address_confirmed` (was `state_mismatch`: the address and the printed ZIP are exactly one NYC address, so the printed state is wrong; `zip` unchanged). Rules and counts: DATA-ANOMALIES §22. |
 | `zip_candidates` | `;`-joined five-digit ZIPs, set only on `ambiguous_extra_digit` and `repaired_by_address` rows: every one-digit deletion of the six printed digits that is a ZCTA in the row's state. |
 
+### `data/payee-names/` (GitHub #364)
+
+A list BetaNYC made that ties an award recipient (`ein`, `council_name`) to the `payee_name` Checkbook NYC uses, by
+name. `matched_how` says how, and `note` names any other EIN the payee name fits. The same name is not proof that two
+records are the same organization. `suggestions.csv` is not checked: do not join on it. See
+[its README](data/payee-names/README.md) for the rule and how much it covers.
+
 ### `data/disclosure_address_check.csv` (GitHub #247)
 
 One row per disclosure row the Census check leaves `ambiguous_extra_digit` or `state_mismatch`
