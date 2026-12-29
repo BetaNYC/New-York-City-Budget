@@ -31,12 +31,13 @@ CITY_EIN = "136400434"  # the City itself: schools, agencies and boards. Not an 
 YEARS = ("2024", "2025", "2026")  # what the coverage figures are about
 
 SAME_WORD = {
+    "CO": "COMPANY",
     "ASSN": "ASSOCIATION", "ASSOC": "ASSOCIATION", "CTR": "CENTER", "CNTR": "CENTER", "CTRS": "CENTERS",
     "CENTRE": "CENTER", "THEATRE": "THEATER", "SVCS": "SERVICES", "SVC": "SERVICE", "DEPT": "DEPARTMENT",
     "FDN": "FOUNDATION", "HSG": "HOUSING", "INTL": "INTERNATIONAL", "NATL": "NATIONAL", "UNIV": "UNIVERSITY",
     "CORP": "CORPORATION", "ORG": "ORGANIZATION", "NYC": "NEWYORKCITY", "NY": "NEWYORK",
 }
-ENDINGS = {"INC", "INCORPORATED", "CORPORATION", "LLC", "LTD", "LIMITED", "LP", "LLP", "CO", "COMPANY", "PC", "PLLC", "THE"}
+ENDINGS = {"INC", "INCORPORATED", "CORPORATION", "LLC", "LTD", "LIMITED", "LP", "LLP", "PC", "PLLC", "THE"}
 
 
 def clean(name):
@@ -45,7 +46,7 @@ def clean(name):
     Case, punctuation, spaces, a leading or trailing THE, a company ending (INC, CORP, LLC) and a short
     capital-letter tag in parentheses, such as (CWE) or (SAGE), do not count. & is AND. The few short forms
     in SAME_WORD are spelled out. Nothing else is dropped: a branch, a program or "d/b/a" stays, because
-    those can be another organization.
+    those can be another organization. "Company" stays too: Kind Company LLC is not KIND, Inc.
     """
     n = re.sub(r"\(\s*[A-Z0-9&. ]{2,9}\s*\)", " ", name).upper()
     n = re.sub(r"['’`.]", "", n.replace("&", " AND "))

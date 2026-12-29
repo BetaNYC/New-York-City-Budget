@@ -18,15 +18,15 @@ Cleared awards, FY2024 to FY2026, without the City's own EIN (schools and agenci
 
 | | Recipients | Dollars |
 |---|---|---|
-| In the list | 2,215 of 2,626 | $1,611,047,728 of $1,692,668,229 (95.2%) |
-| A name that looks alike, not checked | 254 | $68,333,235 |
+| In the list | 2,216 of 2,626 | $1,611,152,728 of $1,692,668,229 (95.2%) |
+| A name that looks alike, not checked | 253 | $68,228,235 |
 | Nothing like it | 157 | $13,287,266 |
 
 ## The rule
 
 `clean()` in [`code/build_payee_names.py`](../../code/build_payee_names.py). Case, punctuation, spaces, a first or last "The",
 a company ending (Inc, Corp, LLC) and a short tag in parentheses, such as (CWE), do not count. "&" is "and". A few short
-forms, such as CTR, are spelled out. A branch, a program or "d/b/a" stays, because it can be another organization.
+forms, such as CTR, are spelled out. "Company" stays. A branch, a program or "d/b/a" stays, because it can be another organization.
 
 ## Sources
 
