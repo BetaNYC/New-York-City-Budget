@@ -19,7 +19,7 @@ test("initialize, tools/list and a tool call write only JSON-RPC messages to std
   const dir = mkdtempSync(join(tmpdir(), "nyc-budget-stdout-"));
   const env = { ...process.env, NYC_BUDGET_DATA_DIR: dir };
   delete env.NYC_BUDGET_PDF_DATA;
-  const p = spawn(process.execPath, [join(MCP, "dist", "index.js")], { env, stdio: ["pipe", "pipe", "pipe"] });
+  const p = spawn(process.execPath, [join(MCP, "dist", "index.js")], { env: { ...env, BETANYC_NOTICES: "off" }, stdio: ["pipe", "pipe", "pipe"] });
   let out = "";
   p.stdout.on("data", (d) => (out += d));
   p.stderr.resume();

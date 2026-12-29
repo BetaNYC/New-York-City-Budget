@@ -10,10 +10,10 @@ To report a bug in this server or ask for a new feature, open an issue at https:
 ## Unreleased: The capital book search answers right away
 
 - **Tags:** MCP
-- **What changed:** Searching the Council's capital budget book without naming a year could take up to a minute, and the server answered nobody else while it worked. It now takes well under a second. The answers are the same. The change is in the optional download of tables read from the Council's budget documents, so if you run the server yourself, download those tables again to get it.
+- **What changed:** Searching the Council's capital budget book without naming a year could take up to a minute, and the server answered nobody else while it worked. It now takes well under a second. The answers are the same. The change is in the optional download of tables read from the Council's budget documents, so if you run the server yourself, download those tables again to get it. Also new: this tool can show short notes from BetaNYC. Urgent notes tell you when a data source is down, when maintenance is planned, or when there is a newer version. We recommend keeping these on. Without them, you may not know an answer is out of date. News notes are limited. They share BetaNYC events and calls to take part, like NYC Open Data Week. To turn off news, set BETANYC_NOTICES to "urgent". To turn off everything, set it to "off". The tool only downloads our list of notes. It never sends us your question.
 - **Who it affects:** People who use the server with an AI assistant.
-- **MCP version:** [nyc-budget-mcp 2.2.1](mcp/CHANGELOG.md)
-- **More detail:** [The fix](https://github.com/BetaNYC/New-York-City-Budget/pull/361)
+- **MCP version:** [nyc-budget-mcp 2.3.0](mcp/CHANGELOG.md)
+- **More detail:** [The fix](https://github.com/BetaNYC/New-York-City-Budget/pull/361) · [How the notes work](mcp/README.md#notes-from-betanyc)
 
 ## 2026-12-23: Later-year Council capital was added into one year's total
 

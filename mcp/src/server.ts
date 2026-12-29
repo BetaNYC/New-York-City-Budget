@@ -47,7 +47,7 @@ import {
 } from "./db.js";
 import { getMeta } from "./db.js";
 import { REPO_URL } from "./rowlinks.js";
-import { annotateTools, createBetanycTools, toolError } from "./betanyc-tools.js";
+import { annotateTools, createBetanycTools, toolError, connectNotices } from "./betanyc-tools.js";
 import { FRESHNESS_HOOKS } from "./freshness.js";
 import { sourcesBlock } from "./sources.js";
 import { answerError, howToAdd, maybeAutoDownload, openPdfTables, progress, type PdfTables } from "./pdfdata.js";
@@ -1894,6 +1894,8 @@ async function callDataTool(name: string, args: Record<string, unknown> | undefi
 
 export async function main(): Promise<void> {
   maybeAutoDownload();
-  const transport = new StdioServerTransport();
+  // Short notes from BetaNYC (mcp-server#158): read in the background, never part of the data. BETANYC_NOTICES
+  // turns them down or off; off makes no request. The words about it go to stderr: stdout is the protocol's.
+  const transport = connectNotices(new StdioServerTransport(), { serverName: "nyc-budget-mcp", version: PACKAGE_VERSION, repoUrl: REPO_URL });
   await server.connect(transport);
 }

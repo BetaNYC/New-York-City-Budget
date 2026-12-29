@@ -12,7 +12,8 @@ Four more tools answer from the **checked tables BetaNYC reads from the Council'
 tables are an **optional download** (about 17 MB; 115 MB on disk), not part of the package: see
 [The checked PDF tables](#the-checked-pdf-tables-optional-download).
 
-> **Version 2.2.1** (2026-12-25) makes `search_capital_book` fast with no year given. The change is in
+> **Version 2.3.0** (2026-12-29): Copies you run yourself can show short notes from BetaNYC: urgent ones, such as a data source that is down, and now and then news. You can turn them down or off. See [Notes from BetaNYC](#notes-from-betanyc).
+> It also makes `search_capital_book` fast with no year given. The change is in
 > the PDF tables download, so `download --pdf-tables` brings it; no tool changed.
 >
 > **Version 2.2.0** (2026-12-23) fixes answers; no tool was added or removed.
@@ -533,6 +534,30 @@ format change needs a new value and a server that reads it.
 Calling a removed tool returns an error that names its replacement. Figures published from 1.x
 (the old parser's Schedule C and §254) will not reproduce: the checked tables were read again
 from the PDFs, and the old parser lost and merged rows.
+
+## Notes from BetaNYC
+
+This tool can show short notes from BetaNYC.
+
+Urgent notes tell you when a data source is down, when maintenance is planned, or when there is a newer version. We recommend keeping these on. Without them, you may not know an answer is out of date.
+
+News notes are limited. They share BetaNYC events and calls to take part, like NYC Open Data Week.
+
+To turn off news, set BETANYC_NOTICES to "urgent". To turn off everything, set it to "off". The tool only downloads our list of notes. It never sends us your question.
+
+| `BETANYC_NOTICES` | What shows |
+|---|---|
+| `all` (normal) | Urgent notes on every answer. News and new-version notes once each time your AI app connects, on an early answer, and in `about_betanyc` |
+| `urgent` | The same, without news |
+| `off` | Nothing, and the list is never downloaded |
+
+In Claude Desktop, add it beside `command`:
+
+```json
+"env": { "BETANYC_NOTICES": "urgent" }
+```
+
+The list is public: [BetaNYC/mcp-notices](https://github.com/BetaNYC/mcp-notices). While in use, the server downloads [the file](https://betanyc.github.io/mcp-notices/notices.json) from GitHub at most once an hour, in the background. As with any download, GitHub sees your internet address. A note comes after the data, never inside it, and if the list cannot be read, the server keeps using the last copy it read, or shows nothing.
 
 ## Architecture
 
