@@ -74,7 +74,7 @@ after(() => {
 function cli(args, env = {}) {
   return new Promise((resolve) => {
     const p = spawn(process.execPath, [join(MCP, "dist", "index.js"), ...args], {
-      cwd: MCP, env: { ...process.env, NYC_BUDGET_PDF_DATA: "", NYC_BUDGET_PDF_DATA_URL: "", ...env },
+      cwd: MCP, env: { BETANYC_NOTICES: "off", ...process.env, NYC_BUDGET_PDF_DATA: "", NYC_BUDGET_PDF_DATA_URL: "", ...env },
     });
     let out = "";
     p.stdout.on("data", (d) => (out += d));

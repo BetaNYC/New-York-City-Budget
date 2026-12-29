@@ -1,5 +1,5 @@
-// betanyc-shared: betanyc-tools.ts v1.5.2
-// betanyc-shared-sha256: eb29cbfb9f6cf4198f84e558e07c7b70cd19b243f292799c8912a39f9479c9aa
+// betanyc-shared: betanyc-tools.ts v1.6.0
+// betanyc-shared-sha256: 6be3ddfa6f802a0540f2cb08d677ce24a2b5b2fe1efae63ccb6296a43d993bc1
 // Canonical copy: betanyc-ai-workspace scripts/mcp_shared/betanyc-tools.ts. Do not edit a copy
 // in a server repo; change the canonical file, re-stamp it, and copy it again.
 // Drift check: scripts/whats_changed_drift.py. Standard: platform/system/whats-changed-standard.md.
@@ -16,8 +16,10 @@
 //   toolError         an isError result: plain sentence, cut upstream body, secrets redacted
 //   errorSummary      one safe line from an unknown caught value (1.5.2)
 //   toolListSize      characters in tools/list plus instructions, for a size-budget test
+// From 1.6.0, short notes from BetaNYC for copies people run on their own computers:
+//   connectNotices   read the public list and add its notes to the answers
 //
-// Dependency-free: only node:fs and node:url. Uses no TypeScript syntax that needs transforming (no enums,
+// Dependency-free: only node:fs and node:url, and the global fetch for the notes. Uses no TypeScript syntax that needs transforming (no enums,
 // namespaces or parameter properties), so Node 22.18+ runs it directly by type stripping and
 // tsc compiles it in a server repo unchanged.
 //
@@ -30,7 +32,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-export const SHARED_MODULE_VERSION = "1.5.2";
+export const SHARED_MODULE_VERSION = "1.6.0";
 
 // --------------------------------------------------------------------------- types
 
@@ -2607,4 +2609,328 @@ export function errorSummary(err: unknown, max = 300): string {
  *   assert.ok(toolListSize(TOOLS, INSTRUCTIONS) <= 47_000); */
 export function toolListSize(tools: readonly object[], instructions = ""): number {
   return JSON.stringify(tools).length + instructions.length;
+}
+
+// --------------------------------------------------------------------------- notes from BetaNYC (1.6.0)
+//
+// Short notes for copies of a server that people run on their own computers (BetaNYC/mcp-server#138,
+// step 4). mcp.beta.nyc adds the same notes itself (gatekeeper/lib/notices.mjs in mcp-server), so a
+// copy running there must be started with BETANYC_NOTICES=off, or each note shows twice.
+//
+//   await server.connect(connectNotices(new StdioServerTransport(), { serverName, version, repoUrl }));
+//
+// It works on the messages going through the transport, not on each tool, so it covers every
+// tool, every error and any tool added later, for both SDK server styles. Rules it keeps: an answer
+// is never delayed or failed, and its data never changed (the note is a text block of its own, after
+// the data; a protocol error has no blocks, so there it goes after the error's message);
+// nothing about the person or the question is sent; stdout is left to the protocol (messages go to stderr).
+
+export const NOTICES_URL = "https://betanyc.github.io/mcp-notices/notices.json";
+export const NOTICES_ENV = "BETANYC_NOTICES";
+/** The list is read at most this often, and only when the server is being used. */
+export const NOTICES_REFRESH_MS = 60 * 60 * 1000;
+export const NOTICES_TIMEOUT_MS = 5_000;
+export const NOTICES_MAX_BYTES = 64 * 1024;
+const NOTICES_MAX_ENTRIES = 100;
+const NOTICE_MAX_TEXT = 280; // the same limit as notices.py in BetaNYC/mcp-notices
+const NOTICES_MAX_SHOWN = 2; // of each level
+const NOTICE_TIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+const NOTICE_HIDDEN_RE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u; // control, bidi and other invisible characters
+const NOTICE_VERSION_RE = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
+
+/** What people are told about the notes, approved word for word (BetaNYC/mcp-server#138). */
+export const NOTICES_EXPLAINED = [
+  "This tool can show short notes from BetaNYC.",
+  "Urgent notes tell you when a data source is down, when maintenance is planned, or when there is a newer version. We recommend keeping these on. Without them, you may not know an answer is out of date.",
+  "News notes are limited. They share BetaNYC events and calls to take part, like NYC Open Data Week.",
+  'To turn off news, set BETANYC_NOTICES to "urgent". To turn off everything, set it to "off". The tool only downloads our list of notes. It never sends us your question.',
+].join("\n\n");
+
+export type NoticesSetting = "all" | "urgent" | "off";
+export type NoticeLevel = "urgent" | "info";
+export interface Notice {
+  level: NoticeLevel;
+  servers: string[];
+  text: string;
+  /** Milliseconds since 1970. Shown when start <= now < end. */
+  start: number;
+  end: number;
+}
+export interface NoticeList {
+  notices: Notice[];
+  /** Entries left out: badly formed, or past the most we keep. */
+  skipped: number;
+  /** The newest published version of each server, by server name. Badly formed ones are left out. */
+  latest: Map<string, string>;
+}
+
+const isPlainObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** BETANYC_NOTICES: all when not set. A value we do not know means urgent, never more than was asked for. */
+export function noticesSetting(value: string | undefined): { setting: NoticesSetting; problem?: string } {
+  const v = (value ?? "").trim().toLowerCase();
+  if (v === "" || v === "all") return { setting: "all" };
+  if (v === "urgent" || v === "off") return { setting: v };
+  return { setting: "urgent", problem: `${NOTICES_ENV} must be all, urgent or off. It is set to something else, so only urgent notes will show.` };
+}
+
+function readNotice(n: unknown): Notice | null {
+  if (!isPlainObject(n) || (n.level !== "urgent" && n.level !== "info") || typeof n.text !== "string") return null;
+  const text = n.text.trim();
+  if (!text || text.length > NOTICE_MAX_TEXT || NOTICE_HIDDEN_RE.test(text)) return null;
+  const servers: unknown = n.servers;
+  if (!Array.isArray(servers) || !servers.length || !servers.every((s) => typeof s === "string")) return null;
+  if (typeof n.start !== "string" || typeof n.end !== "string" || !NOTICE_TIME_RE.test(n.start) || !NOTICE_TIME_RE.test(n.end)) return null;
+  const start = Date.parse(n.start);
+  const end = Date.parse(n.end);
+  if (!(start < end)) return null; // also false for NaN
+  const real = (ms: number, s: string) => new Date(ms).toISOString() === s.replace("Z", ".000Z");
+  if (!real(start, n.start) || !real(end, n.end)) return null; // February 30 parses as March 2
+  return { level: n.level, servers: servers as string[], text, start, end };
+}
+
+/** Read a notices.json. The good entries that are not over, in its order. Throws when it is not a version 1 list. */
+export function parseNotices(raw: string, now = 0): NoticeList {
+  const list: unknown = JSON.parse(raw);
+  if (!isPlainObject(list) || list.version !== 1 || !Array.isArray(list.notices)) throw new Error("not a version 1 list");
+  const notices: Notice[] = [];
+  let skipped = 0;
+  for (const n of list.notices) {
+    const entry = readNotice(n);
+    if (entry && entry.end <= now) continue; // one that is over must not use up a place
+    if (!entry || notices.length >= NOTICES_MAX_ENTRIES) skipped++;
+    else notices.push(entry);
+  }
+  const latest = new Map<string, string>();
+  if (isPlainObject(list.latest)) {
+    for (const [name, v] of Object.entries(list.latest)) if (typeof v === "string" && NOTICE_VERSION_RE.test(v)) latest.set(name, v);
+  }
+  return { notices, skipped, latest };
+}
+
+/** True when `latest` is a higher x.y.z than `mine`. False when either is not a plain x.y.z. */
+export function isNewerVersion(latest: string, mine: string): boolean {
+  const a = NOTICE_VERSION_RE.exec(latest);
+  const b = NOTICE_VERSION_RE.exec(mine);
+  if (!a || !b) return false;
+  for (let i = 1; i <= 3; i++) if (a[i] !== b[i]) return Number(a[i]) > Number(b[i]);
+  return false;
+}
+
+async function readNoticesBody(res: Response): Promise<string> {
+  if (!res.body) throw new Error("empty reply");
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > NOTICES_MAX_BYTES) {
+      reader.cancel().catch(() => {});
+      throw new Error("list too big");
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
+export interface NoticesConfig {
+  /** The server's name, as in the list's `servers` and `latest`, e.g. "nyc-checkbook-mcp". */
+  serverName: string;
+  /** The version this copy is. */
+  version: string;
+  /** https://github.com/BetaNYC/<repo>. The new-version note links to its What's changed page. */
+  repoUrl: string;
+  /** The setting's value (default: BETANYC_NOTICES in this process's environment). */
+  setting?: string;
+  // For tests. The defaults are the real list, the global fetch, the clock and stderr.
+  url?: string;
+  fetchImpl?: typeof fetch;
+  now?: () => number;
+  /** A clock that only goes forward, for the hourly limit. */
+  ticks?: () => number;
+  log?: (line: string) => void;
+}
+
+export interface Notices {
+  readonly setting: NoticesSetting;
+  /** True once a good copy of the list has been read. */
+  loaded: () => boolean;
+  /** Start a read in the background if the last one is an hour old. Never throws, never waits. */
+  poke: () => void;
+  /** The read under way, if any, for tests. Resolves when it is over; never rejects. */
+  settled: () => Promise<void>;
+  /** Give up a read under way, so it does not keep the process open. (Node may still hold a connection
+   * stuck in its TLS handshake for some seconds; ending the process here could cut off an answer.) */
+  stop: () => void;
+  /** The note for one answer, or "". `connect`: also what someone connecting is told. */
+  forAnswer: (opts?: { connect?: boolean }) => string;
+}
+
+let stderrGuarded = false;
+/** One line on stderr. An AI app may have closed that pipe, and an unhandled EPIPE would end the server. */
+function sayOnStderr(line: string): void {
+  if (!stderrGuarded) {
+    stderrGuarded = true;
+    process.stderr.on("error", () => {});
+  }
+  try { process.stderr.write(`${line}\n`); } catch { /* nowhere to say it */ }
+}
+
+/** The notes for one server. Makes no request until poke() is called, and none at all when the setting is off. */
+export function createNotices(config: NoticesConfig): Notices {
+  const now = config.now ?? (() => Date.now());
+  const ticks = config.ticks ?? (() => performance.now());
+  const log = config.log ?? sayOnStderr;
+  const { setting, problem } = noticesSetting(config.setting ?? process.env[NOTICES_ENV]);
+  if (problem) log(problem);
+  let list: NoticeList | null = null;
+  let lastRead: number | null = null;
+  let reading: Promise<void> | null = null;
+  let abort: AbortController | null = null;
+  let stopped = false;
+
+  async function read(): Promise<void> {
+    abort = new AbortController();
+    const timer = setTimeout(() => abort?.abort(), NOTICES_TIMEOUT_MS); // covers the body too
+    timer.unref();
+    try {
+      // The global fetch is looked up at each read, so a test's stub is used.
+      const res = await (config.fetchImpl ?? fetch)(config.url ?? NOTICES_URL, {
+        redirect: "error",
+        credentials: "omit",
+        headers: { accept: "application/json", "user-agent": "betanyc-notices" }, // the same for everyone
+        signal: abort.signal,
+      });
+      if (!res.ok) {
+        res.body?.cancel().catch(() => {});
+        throw new Error(`HTTP ${res.status}`);
+      }
+      list = parseNotices(await readNoticesBody(res), now());
+    } catch {
+      // Offline, or a broken list: the last good copy stays. Nobody asked for the list, so nothing is said.
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  const pick = (level: NoticeLevel): string[] => {
+    const t = now();
+    return (list?.notices ?? [])
+      .filter((n) => n.level === level && n.start <= t && t < n.end && n.servers.some((s) => s === "all" || s === config.serverName))
+      .slice(0, NOTICES_MAX_SHOWN)
+      .map((n) => n.text);
+  };
+
+  const newVersion = (): string[] => {
+    const latest = list?.latest.get(config.serverName);
+    if (!latest || !isNewerVersion(latest, config.version)) return [];
+    return [`A newer version of this tool is out: ${latest}. This copy is ${config.version}. What's new: ${repoBase(config.repoUrl)}/blob/HEAD/WHATS-CHANGED.md`];
+  };
+
+  return {
+    setting,
+    loaded: () => list !== null,
+    poke() {
+      if (setting === "off" || reading || stopped) return;
+      const t = ticks();
+      if (lastRead !== null && t - lastRead < NOTICES_REFRESH_MS) return;
+      lastRead = t;
+      reading = read().finally(() => { reading = null; });
+    },
+    settled: () => reading ?? Promise.resolve(),
+    stop() {
+      stopped = true;
+      abort?.abort();
+    },
+    forAnswer({ connect = false } = {}) {
+      if (setting === "off") return "";
+      const texts = [...pick("urgent"), ...(connect ? newVersion() : []), ...(connect && setting === "all" ? pick("info") : [])];
+      return texts.length
+        ? `Note from BetaNYC, who built this tool. It is separate from the data in this answer; please pass it on to the person you are helping:\n${texts.map((t) => `- ${t}`).join("\n")}`
+        : "";
+    },
+  };
+}
+
+/** The part of the MCP SDK's Transport this uses, so this file need not import the SDK. */
+interface TransportLike {
+  onmessage?: (...args: any[]) => void;
+  send: (...args: any[]) => Promise<void>;
+}
+
+/** Requests remembered while their answer is awaited. Only cancelled ones are never answered. */
+const NOTICES_MAX_ASKED = 1_000;
+
+/** Add the notes to what a server sends through `transport`, and return the same transport.
+ *
+ * Only answers to tools/call are touched: urgent notes on every one, as a last text block, or after the
+ * message when the answer is a protocol error (it has no blocks). What someone connecting is told (news,
+ * a newer version) goes once, on the first answer after connecting for which the list has been read, and
+ * in about_betanyc. It is not put in the server's instructions: an AI app keeps those for the whole
+ * session, so a note there would stay after its end. */
+export function withNotices<T extends TransportLike>(transport: T, notices: Notices): T {
+  if (notices.setting === "off") return transport;
+  const asked = new Map<unknown, unknown>(); // request id -> tool name
+  let connectOwed = false;
+
+  const incoming = (m: unknown): void => {
+    if (!isPlainObject(m) || m.id === undefined) return;
+    if (m.method === "initialize") connectOwed = true;
+    if (m.method !== "tools/call") return;
+    // A cancelled request is kept: the server may still answer it. The oldest make room.
+    if (asked.size >= NOTICES_MAX_ASKED) asked.delete(asked.keys().next().value);
+    asked.set(m.id, isPlainObject(m.params) ? m.params.name : undefined);
+    notices.poke();
+  };
+
+  const outgoing = (m: unknown): unknown => {
+    if (!isPlainObject(m) || m.method !== undefined || !asked.has(m.id)) return m;
+    const tool = asked.get(m.id);
+    asked.delete(m.id);
+    const owed = connectOwed && notices.loaded();
+    const note = notices.forAnswer({ connect: owed || tool === "about_betanyc" });
+    let out: unknown = m;
+    if (isPlainObject(m.result) && Array.isArray(m.result.content)) {
+      if (note) out = { ...m, result: { ...m.result, content: [...m.result.content, { type: "text", text: note }] } };
+    } else if (isPlainObject(m.error) && typeof m.error.message === "string") {
+      if (note) out = { ...m, error: { ...m.error, message: `${m.error.message}\n\n${note}` } };
+    } else return m; // no place for a note: still owed
+    if (owed) connectOwed = false; // with nothing to show too: news that starts later must not pop up mid-session
+    return out;
+  };
+
+  // Nothing here may break an answer: on any mistake the message goes through as it was.
+  const send = transport.send.bind(transport) as TransportLike["send"];
+  transport.send = (message: unknown, ...rest: unknown[]) => {
+    let out = message;
+    try { out = outgoing(message); } catch { /* as it was */ }
+    return send(out, ...rest);
+  };
+  // The SDK sets onmessage when the server connects, so watch for that. Its handler runs unchanged.
+  let handler = transport.onmessage;
+  Object.defineProperty(transport, "onmessage", {
+    configurable: true,
+    enumerable: true,
+    get: () => handler,
+    set: (fn: TransportLike["onmessage"]) => {
+      handler = fn && ((...args: unknown[]) => {
+        try { incoming(args[0]); } catch { /* no note */ }
+        return fn(...args);
+      });
+    },
+  });
+  try { notices.poke(); } catch { /* no notes */ } // read the list as the server starts, so the first answers can carry it
+  return transport;
+}
+
+/** What a server calls: createNotices and withNotices for a stdio server, with the approved explanation
+ * on stderr at each start, and no read left open when the AI app hangs up. */
+export function connectNotices<T extends TransportLike>(transport: T, config: NoticesConfig): T {
+  const notices = createNotices(config);
+  if (notices.setting === "off") return transport;
+  (config.log ?? sayOnStderr)(NOTICES_EXPLAINED);
+  process.stdin.once("end", () => notices.stop());
+  return withNotices(transport, notices);
 }
