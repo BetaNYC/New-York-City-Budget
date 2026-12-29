@@ -12,7 +12,7 @@ Four more tools answer from the **checked tables BetaNYC reads from the Council'
 tables are an **optional download** (about 17 MB; 115 MB on disk), not part of the package: see
 [The checked PDF tables](#the-checked-pdf-tables-optional-download).
 
-> **Version 2.3.0**: Copies you run yourself can show short notes from BetaNYC: urgent ones, such as a data source that is down, and now and then news. You can turn them down or off. See [Notes from BetaNYC](#notes-from-betanyc).
+> **Version 2.3.0** (2026-12-29): Copies you run yourself can show short notes from BetaNYC: urgent ones, such as a data source that is down, and now and then news. You can turn them down or off. See [Notes from BetaNYC](#notes-from-betanyc).
 > It also makes `search_capital_book` fast with no year given. The change is in
 > the PDF tables download, so `download --pdf-tables` brings it; no tool changed.
 >

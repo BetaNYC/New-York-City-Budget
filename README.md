@@ -495,7 +495,7 @@ New-York-City-Budget/
 - **2.2.0 (2026-12-23, tagged by a maintainer):** MCP answer fixes
   ([#358](https://github.com/BetaNYC/New-York-City-Budget/issues/358)): the Council's later-year
   capital is no longer added into a year's own total, and a search that cannot be done says so.
-- **2.3.0 (tagged by a maintainer):** copies people run themselves can show short notes from BetaNYC
+- **2.3.0 (2026-12-29, tagged by a maintainer):** copies people run themselves can show short notes from BetaNYC
   ([how](mcp/README.md#notes-from-betanyc)), and the capital book search answers right away with no
   year given ([#361](https://github.com/BetaNYC/New-York-City-Budget/pull/361)); the change is in the
   PDF tables download.
