@@ -27,7 +27,8 @@ test("every pair has an EIN, both names, a date and how it was matched", () => {
     assert.match(r.ein, /^\d{9}$/);
     assert.ok(r.council_name && r.payee_name, JSON.stringify(r));
     assert.match(r.date, /^\d{4}-\d{2}-\d{2}$/);
-    assert.ok(["same cleaned name", "checked by a person"].includes(r.matched_how), r.matched_how);
+    assert.ok(["same cleaned name", "same cleaned name, cut at 60 letters", "checked by a person"].includes(r.matched_how), r.matched_how);
+    if (r.matched_how.includes("cut at 60")) assert.ok([59, 60].includes(r.payee_name.length), r.payee_name);
     if (r.matched_how === "checked by a person") assert.ok(checked.has(`${r.ein}|${r.payee_name}`), `${r.payee_name}: no person's check is on file`);
   }
   assert.equal(new Set(list.map((r) => `${r.ein}|${r.payee_name}`)).size, list.length, "a pair is there once");

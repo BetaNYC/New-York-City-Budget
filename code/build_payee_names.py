@@ -4,7 +4,8 @@
 Checkbook NYC's files have no EIN, so the only link is the name. This writes, in data/payee-names/:
 
   payee_names.csv   the list. A recipient and a payee whose names are the same once cleaned (clean() below),
-                    plus the pairs a person has checked (checked_by_a_person.csv, kept by hand).
+                    or the same up to where Checkbook NYC cuts it, at 60
+                    letters. Also the pairs a person has checked (checked_by_a_person.csv, kept by hand).
   suggestions.csv   names that look alike, for a person to check. Not in the list, not used in answers.
   unmatched.csv     every FY2024-FY2026 recipient with no payee in the list, with dollars and the reason.
 
@@ -28,6 +29,7 @@ import re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "payee-names")
 CITY_EIN = "136400434"  # the City itself: schools, agencies and boards. Not an outside group.
+CUT_AT = 60
 YEARS = ("2024", "2025", "2026")  # what the coverage figures are about
 
 SAME_WORD = {
@@ -111,11 +113,18 @@ def main():
         if r["fiscal_year"] in YEARS and r["status_norm"] == "cleared":
             dollars[ein] += float(r["amount"] or 0)
 
+    # Checkbook NYC cuts a payee name at 60 letters. A name that long also fits a Council name that starts with it.
+    cut = [(clean(n), n) for n in payee if len(n) in (CUT_AT - 1, CUT_AT) and len(clean(n)) >= 30]
+
     pairs = {}
     for ein, ns in names.items():
         for n in ns:
             for p in by_key.get(clean(n), []) if len(clean(n)) >= 4 else []:
                 pairs[(ein, p)] = (n if (ein, p) not in pairs or ns[n] > ns[pairs[(ein, p)][0]] else pairs[(ein, p)][0], "same cleaned name", a.copy_date)
+        for n in ns:
+            for k, p in cut:
+                if clean(n).startswith(k) and clean(n) != k and (ein, p) not in pairs:
+                    pairs[(ein, p)] = (n, "same cleaned name, cut at 60 letters", a.copy_date)
     by_hand = os.path.join(OUT, "checked_by_a_person.csv")
     if os.path.exists(by_hand):
         with open(by_hand, newline="", encoding="utf-8") as f:
