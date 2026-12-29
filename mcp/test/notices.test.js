@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { LATEST_PROTOCOL_VERSION } from "@modelcontextprotocol/sdk/types.js";
 import { NOTICES_EXPLAINED } from "../dist/betanyc-tools.js";
 
@@ -25,7 +26,7 @@ async function run(setting) {
   const env = { ...process.env };
   delete env.BETANYC_NOTICES;
   if (setting !== undefined) env.BETANYC_NOTICES = setting;
-  const child = spawn(process.execPath, ["--import", preload, new URL("../dist/index.js", import.meta.url).pathname], { env });
+  const child = spawn(process.execPath, ["--import", preload, fileURLToPath(new URL("../dist/index.js", import.meta.url))], { env });
   let out = "";
   let err = "";
   child.stderr.on("data", (d) => (err += d));
@@ -72,7 +73,7 @@ test("the real server reads the list by itself; BETANYC_NOTICES turns it down or
 
 /** Start the built server, do `during` to it, send initialize, and hang up. Returns its answer, exit code and how long it took to end. */
 async function hangUp(fetchBody, during = () => {}) {
-  const child = spawn(process.execPath, ["--import", `data:text/javascript,${encodeURIComponent(`globalThis.fetch = ${fetchBody};`)}`, new URL("../dist/index.js", import.meta.url).pathname], { env: { ...process.env, BETANYC_NOTICES: "all" } });
+  const child = spawn(process.execPath, ["--import", `data:text/javascript,${encodeURIComponent(`globalThis.fetch = ${fetchBody};`)}`, fileURLToPath(new URL("../dist/index.js", import.meta.url))], { env: { ...process.env, BETANYC_NOTICES: "all" } });
   during(child);
   let out = "";
   const answered = new Promise((resolve, reject) => {
@@ -100,5 +101,5 @@ test("a download that hangs does not keep the server running after the AI app ha
 });
 
 test("the README uses the approved words", () => {
-  assert.ok(readFileSync(new URL("../README.md", import.meta.url), "utf8").includes(NOTICES_EXPLAINED));
+  assert.ok(readFileSync(new URL("../README.md", import.meta.url), "utf8").replaceAll("\r\n", "\n").includes(NOTICES_EXPLAINED));
 });
