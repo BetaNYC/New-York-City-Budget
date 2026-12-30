@@ -1,5 +1,5 @@
-// betanyc-shared: betanyc-tools.ts v1.6.0
-// betanyc-shared-sha256: 6be3ddfa6f802a0540f2cb08d677ce24a2b5b2fe1efae63ccb6296a43d993bc1
+// betanyc-shared: betanyc-tools.ts v1.7.0
+// betanyc-shared-sha256: a556f6f945dfcff91f31c15385012028c8f733c1ba408d2547b9cbfb20fbe22e
 // Canonical copy: betanyc-ai-workspace scripts/mcp_shared/betanyc-tools.ts. Do not edit a copy
 // in a server repo; change the canonical file, re-stamp it, and copy it again.
 // Drift check: scripts/whats_changed_drift.py. Standard: platform/system/whats-changed-standard.md.
@@ -18,6 +18,9 @@
 //   toolListSize      characters in tools/list plus instructions, for a size-budget test
 // From 1.6.0, short notes from BetaNYC for copies people run on their own computers:
 //   connectNotices   read the public list and add its notes to the answers
+// From 1.7.0, answers small enough for every AI app (one lost a 142 KB about_data answer and the notes on it):
+//   about_data with no topic is a short list when the full answer is large; whats_changed with no
+//   filter gives the newest entries that fit; news on a large answer is shown again on the next one
 //
 // Dependency-free: only node:fs and node:url, and the global fetch for the notes. Uses no TypeScript syntax that needs transforming (no enums,
 // namespaces or parameter properties), so Node 22.18+ runs it directly by type stripping and
@@ -32,7 +35,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-export const SHARED_MODULE_VERSION = "1.6.0";
+export const SHARED_MODULE_VERSION = "1.7.0";
 
 // --------------------------------------------------------------------------- types
 
@@ -703,6 +706,15 @@ export const BETANYC_ABOUT = {
   },
 } as const;
 
+// --------------------------------------------------------------------------- size of an answer (1.7.0)
+
+/** The most bytes that about_data with no topic, and whats_changed with no filter, aim for: in the text, and again in
+ * structuredContent. One AI app cut structuredContent at 8 KB. */
+export const SHORT_ANSWER_MAX_BYTES = 8_000;
+
+const bytesOf = (v: unknown): number => new TextEncoder().encode(typeof v === "string" ? v : JSON.stringify(v) ?? "").length;
+const isShort = (text: string, structured: unknown): boolean => bytesOf(text) <= SHORT_ANSWER_MAX_BYTES && bytesOf(structured) <= SHORT_ANSWER_MAX_BYTES;
+
 // --------------------------------------------------------------------------- tool definitions
 
 const LINK_SCHEMA = {
@@ -750,7 +762,8 @@ export const WHATS_CHANGED_TOOL: ToolDefinition = {
   description:
     "What has changed in this server, its data and its website, newest first, from the project's WHATS-CHANGED.md: new tools and pages, new data, data fixes, and corrections when BetaNYC published something wrong. " +
     "Each correction says what to re-check if you used the old numbers. Call this before relying on a figure you got from this server earlier, or when a user asks whether something was fixed. " +
-    "Filter with since (YYYY-MM-DD; also keeps older entries that have an update on or after that date) and tag (Site, Data, MCP or Correction).",
+    "Filter with since (YYYY-MM-DD; also keeps older entries that have an update on or after that date) and tag (Site, Data, MCP or Correction). " +
+    "With no filter and no limit it gives the newest few and says how many more there are.",
   inputSchema: {
     type: "object",
     properties: {
@@ -767,7 +780,7 @@ export const WHATS_CHANGED_TOOL: ToolDefinition = {
         type: "integer",
         minimum: 1,
         maximum: MAX_LIMIT,
-        description: `Most entries to return (default ${DEFAULT_LIMIT}, max ${MAX_LIMIT})`,
+        description: `Most entries to return (default ${DEFAULT_LIMIT}, or fewer with no filter; max ${MAX_LIMIT})`,
       },
     },
     additionalProperties: false,
@@ -937,11 +950,33 @@ export function handleWhatsChanged(config: BetanycServerConfig, args: unknown, t
 
   const parsed = parseWhatsChanged(loaded.text, today);
   const { matching, returned } = queryEntries(parsed, q);
+  const answer = (shown: Entry[]) => whatsChangedAnswer(config, q, parsed, matching, shown, base);
+  if (Object.keys(q).length) return answer(returned);
+  // Nothing asked for: the newest that fit in a short answer, one at least.
+  let n = returned.length;
+  let out = answer(returned);
+  while (n > 1 && !isShort(out.content[0].text, out.structuredContent)) out = answer(returned.slice(0, --n));
+  return out;
+}
+
+function whatsChangedAnswer(
+  config: BetanycServerConfig, q: Query, parsed: ParsedFile, matching: Entry[], returned: Entry[], base: Record<string, unknown> & { source: string },
+): ToolResult {
+  const { source } = base;
   const notes: string[] = [];
   if (!parsed.entries.some((e) => e.valid && !e.unreleased)) notes.push("The change history has no entries to show yet.");
   else if (!matching.length) notes.push("No change matches those filters.");
   if (matching.length > returned.length) {
-    notes.push(`Showing ${returned.length} of ${matching.length}; raise limit (max ${MAX_LIMIT}) or narrow since to see more.`);
+    if (Object.keys(q).length) notes.push(`Showing ${returned.length} of ${matching.length}; raise limit (max ${MAX_LIMIT}) or narrow since to see more.`);
+    else {
+      const rest = matching.slice(returned.length);
+      const fixes = rest.filter((e) => e.tags.includes("Correction")).length;
+      notes.push(
+        `Showing the newest ${returned.length} of ${matching.length}. ${rest.length} older ${rest.length === 1 ? "one is" : "ones are"} not shown` +
+          (fixes ? `, and ${fixes === 1 ? "1 of them is a correction" : `${fixes} of them are corrections`}: call again with tag "Correction" and limit ${MAX_LIMIT} for the corrections` : "") +
+          `. For more, call again with limit (max ${MAX_LIMIT}), or with since and a date.`,
+      );
+    }
   }
   const unreadable = parsed.errors.filter((e) => e.code === "bad-heading").length +
     parsed.entries.filter((e) => !e.valid).length;
@@ -1537,7 +1572,8 @@ export const ABOUT_DATA_TOOL: ToolDefinition = {
     "report an error (to BetaNYC when BetaNYC modified or produced the data, to the publisher for the original records, " +
     "and to this server's issues for a bug), which tools use it, and corrections that touched it. " +
     "Call it whenever someone asks where an answer comes from, how current or accurate it is, or how to check or cite it. " +
-    "topic narrows it to one kind of data, or to the data behind one tool (give the tool's name). For who built this server, use about_betanyc.",
+    "topic narrows it to one kind of data, or to the data behind one tool (give the tool's name). With no topic, a server with many sources gives a short list; topic gives the full entry, and \"all\" every one. " +
+    "For who built this server, use about_betanyc.",
   inputSchema: {
     type: "object",
     properties: {
@@ -1559,6 +1595,10 @@ export const ABOUT_DATA_TOOL: ToolDefinition = {
       source_file: { type: "string", description: "DATA-SOURCES.json on GitHub" },
       topic: NULLABLE_STRING,
       topics: { type: "array", items: { type: "string" } },
+      short_list: {
+        type: "boolean",
+        description: "True when this is the short list: every source, each with only the fields that are required here. Call again with a topic for the full entry. Not given when the entries are full",
+      },
       sources: {
         type: "array",
         items: {
@@ -1646,11 +1686,8 @@ export const ABOUT_DATA_TOOL: ToolDefinition = {
               },
             },
           },
-          required: [
-            "topic", "title", "what", "source", "publisher", "source_url", "official", "figures_official", "how_gathered",
-            "changed_by_betanyc", "as_of", "as_of_status", "update_frequency", "coverage", "terms", "verify_at",
-            "report_errors", "tools", "caveats", "corrections",
-          ],
+          // Only these are in the short list too. A full entry has every field.
+          required: ["topic", "title", "publisher", "source_url", "official", "figures_official", "as_of"],
         },
       },
       catalog: {
@@ -2005,13 +2042,14 @@ export async function handleAboutDataAsync(config: BetanycServerConfig, args: un
 
 function aboutData(config: BetanycServerConfig, args: unknown, now: Date, outcome: (key: string) => HookOutcome): ToolResult {
   let topic: string | null = null;
+  let all = false; // asked for with topic "all": every source in full, whatever the size
   try {
     const a = checkArgs("about_data", args, ["topic"]);
     if (a.topic !== undefined) {
       if (typeof a.topic !== "string") throw new Error("topic must be a string: a kind of data or a tool name.");
       if (a.topic.length > 128) throw new Error("topic must be a source id or a tool name, 128 characters at most.");
       topic = trim(a.topic).toLowerCase() || null;
-      if (topic === "all") topic = null;
+      if (topic === "all") { all = true; topic = null; }
     }
   } catch (e) {
     return errorResult(e instanceof Error ? e.message : String(e));
@@ -2162,7 +2200,29 @@ function aboutData(config: BetanycServerConfig, args: unknown, now: Date, outcom
   const tail = [catalog.data_json ? `Catalog (DCAT-US 3.0): ${catalog.data_json}` : "", catalog.croissant_json ? `Croissant: ${catalog.croissant_json}` : "", contactLine, who]
     .filter(Boolean).join("\n");
   const text = [head.join("\n"), ...blocks, tail, note ?? ""].filter(Boolean).join("\n\n");
-  return textResult(text, { ...base, topic, topics, sources: out, catalog, left_out: leftOut, note });
+  const full = { ...base, topic, topics, sources: out, catalog, left_out: leftOut, note };
+  if (topic !== null || all || isShort(text, full)) return textResult(text, full);
+
+  // No topic, and too large for some AI apps: every source, with only what tells them apart (1.7.0).
+  const shortHead = [
+    `Where the data in ${config.serverName} ${config.version} comes from: ${plural(out.length, "source")}.`,
+    "This is the short list. For the full entry of a source (what it covers, what is missing, what BetaNYC did to it, terms, credit line, corrections, where to check a figure or report an error), call about_data again with its topic, or with a tool's name. Topic \"all\" gives every source in full, which is long.",
+    "Only a source marked \"BetaNYC did not modify it\" is an official record. Data BetaNYC modified or produced is not. Repeat that part when you use the data.",
+    `Full list: ${base.source_file}`,
+  ];
+  const lines = out.map((s) => {
+    const kind = officialKind(s.official, s.changed_by_betanyc.changed, s.changed_by_betanyc.steps);
+    const status = kind === "published-as-is" ? "BetaNYC did not modify it. Source"
+      : kind === "modified-by-betanyc" ? "BetaNYC modified this data. Official record" : "BetaNYC produced this. Built from";
+    return `- ${s.title} [topic: ${s.topic}]. Publisher: ${s.publisher}. ${status}: ${s.source_url}\n  How current: ${s.as_of}`;
+  });
+  return textResult([shortHead.join("\n"), lines.join("\n"), tail, note ?? ""].filter(Boolean).join("\n\n"), {
+    ...full,
+    short_list: true,
+    sources: out.map((s) => ({
+      topic: s.topic, title: s.title, publisher: s.publisher, source_url: s.source_url, official: s.official, figures_official: s.figures_official, as_of: s.as_of,
+    })),
+  });
 }
 
 export const BETANYC_TOOLS: readonly ToolDefinition[] = [WHATS_CHANGED_TOOL, ABOUT_BETANYC_TOOL, ABOUT_DATA_TOOL];
@@ -2646,6 +2706,14 @@ export const NOTICES_EXPLAINED = [
   'To turn off news, set BETANYC_NOTICES to "urgent". To turn off everything, set it to "off". The tool only downloads our list of notes. It never sends us your question.',
 ].join("\n\n");
 
+/** How to get a newer version, in the new-version note of a server that is on npm (1.7.0). The only copy of these words. */
+export const UPDATE_EXPLAINED = "To update, change the package name in your AI app's MCP settings to <npm package>@latest, then restart the app.";
+
+/** An answer over this many bytes (text and structuredContent together) may never reach the person, so news on it is
+ * shown again. One AI app showed a 36 KB answer with its note and lost one of 142 KB; the limit is near the one
+ * that arrived. A lower one would repeat the news on ordinary answers, which are often 10 to 30 KB. */
+export const NOTICES_LARGE_ANSWER_BYTES = 40_000;
+
 export type NoticesSetting = "all" | "urgent" | "off";
 export type NoticeLevel = "urgent" | "info";
 export interface Notice {
@@ -2742,6 +2810,9 @@ export interface NoticesConfig {
   version: string;
   /** https://github.com/BetaNYC/<repo>. The new-version note links to its What's changed page. */
   repoUrl: string;
+  /** The package's name on npm, e.g. "@betanyc/nyc-checkbook-mcp". Leave it out for a server that is not on
+   * npm: its new-version note then does not say how to update. */
+  npmPackage?: string;
   /** The setting's value (default: BETANYC_NOTICES in this process's environment). */
   setting?: string;
   // For tests. The defaults are the real list, the global fetch, the clock and stderr.
@@ -2826,7 +2897,7 @@ export function createNotices(config: NoticesConfig): Notices {
   const newVersion = (): string[] => {
     const latest = list?.latest.get(config.serverName);
     if (!latest || !isNewerVersion(latest, config.version)) return [];
-    return [`A newer version of this tool is out: ${latest}. This copy is ${config.version}. What's new: ${repoBase(config.repoUrl)}/blob/HEAD/WHATS-CHANGED.md`];
+    return [`A newer version of this tool is out: ${latest}. This copy is ${config.version}.${config.npmPackage ? ` ${UPDATE_EXPLAINED.split("<npm package>").join(config.npmPackage)}` : ""} What's new: ${repoBase(config.repoUrl)}/blob/HEAD/WHATS-CHANGED.md`];
   };
 
   return {
@@ -2860,6 +2931,8 @@ interface TransportLike {
   send: (...args: any[]) => Promise<void>;
 }
 
+const isLarge = (m: unknown): boolean => bytesOf(m) > NOTICES_LARGE_ANSWER_BYTES;
+
 /** Requests remembered while their answer is awaited. Only cancelled ones are never answered. */
 const NOTICES_MAX_ASKED = 1_000;
 
@@ -2868,7 +2941,7 @@ const NOTICES_MAX_ASKED = 1_000;
  * Only answers to tools/call are touched: urgent notes on every one, as a last text block, or after the
  * message when the answer is a protocol error (it has no blocks). What someone connecting is told (news,
  * a newer version) goes once, on the first answer after connecting for which the list has been read, and
- * in about_betanyc. It is not put in the server's instructions: an AI app keeps those for the whole
+ * in about_betanyc. A large answer does not count: it may be lost on the way, so the next one has it again. It is not put in the server's instructions: an AI app keeps those for the whole
  * session, so a note there would stay after its end. */
 export function withNotices<T extends TransportLike>(transport: T, notices: Notices): T {
   if (notices.setting === "off") return transport;
@@ -2897,7 +2970,7 @@ export function withNotices<T extends TransportLike>(transport: T, notices: Noti
     } else if (isPlainObject(m.error) && typeof m.error.message === "string") {
       if (note) out = { ...m, error: { ...m.error, message: `${m.error.message}\n\n${note}` } };
     } else return m; // no place for a note: still owed
-    if (owed) connectOwed = false; // with nothing to show too: news that starts later must not pop up mid-session
+    if (owed && !(note !== notices.forAnswer() && isLarge(out))) connectOwed = false; // with nothing to show too: news that starts later must not pop up mid-session
     return out;
   };
 

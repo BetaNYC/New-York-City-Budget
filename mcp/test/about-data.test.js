@@ -41,7 +41,7 @@ after(async () => {
   await client.close();
 });
 
-const call = (args = {}) => client.callTool({ name: "about_data", arguments: args });
+const call = (args = {}) => client.callTool({ name: "about_data", arguments: { topic: "all", ...args } });
 const text = (r) => r.content.map((c) => c.text).join("\n");
 
 test("every tool says where its data comes from, and no source names a tool the server lacks", () => {
