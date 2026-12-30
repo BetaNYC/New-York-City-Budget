@@ -1896,6 +1896,6 @@ export async function main(): Promise<void> {
   maybeAutoDownload();
   // Short notes from BetaNYC (mcp-server#158): read in the background, never part of the data. BETANYC_NOTICES
   // turns them down or off; off makes no request. The words about it go to stderr: stdout is the protocol's.
-  const transport = connectNotices(new StdioServerTransport(), { serverName: "nyc-budget-mcp", version: PACKAGE_VERSION, repoUrl: REPO_URL });
+  const transport = connectNotices(new StdioServerTransport(), { serverName: "nyc-budget-mcp", version: PACKAGE_VERSION, npmPackage: "@betanyc/nyc-budget-mcp", repoUrl: REPO_URL });
   await server.connect(transport);
 }

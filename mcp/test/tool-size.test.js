@@ -20,7 +20,8 @@ import { toolListSize } from "../dist/betanyc-tools.js";
 // words ("Search the Council's Schedule C awards"). Measured 46,420.
 // 2026-11-19, live check (not a raise): the zip_status description says the ZIP check is
 // BetaNYC's and does not look at the street. Measured 46,485.
-const BUDGET_CHARS = 46_500;
+// Shared module 1.7.0 says how to get the short and the full answers (about 250 characters).
+const BUDGET_CHARS = 46_900;
 
 test("tool definitions plus server instructions stay within the size budget", () => {
   // FAILS if the tool list or the instructions grow past the budget.
