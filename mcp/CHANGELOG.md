@@ -6,7 +6,7 @@ All notable changes to `@betanyc/nyc-budget-mcp` are documented here. Format fol
 
 ## 2.3.0 — Unreleased
 
-Moves to BetaNYC's shared module 1.7.0.
+Moves to BetaNYC's shared module 1.8.0.
 
 ### Changed in the answers
 

@@ -1,5 +1,5 @@
-// betanyc-shared: betanyc-tools.ts v1.7.0
-// betanyc-shared-sha256: a556f6f945dfcff91f31c15385012028c8f733c1ba408d2547b9cbfb20fbe22e
+// betanyc-shared: betanyc-tools.ts v1.8.0
+// betanyc-shared-sha256: f4d03b030b379a5e2a2d26c937d9c0ea87083f24e3ac112de829aa786979172d
 // Canonical copy: betanyc-ai-workspace scripts/mcp_shared/betanyc-tools.ts. Do not edit a copy
 // in a server repo; change the canonical file, re-stamp it, and copy it again.
 // Drift check: scripts/whats_changed_drift.py. Standard: platform/system/whats-changed-standard.md.
@@ -21,6 +21,8 @@
 // From 1.7.0, answers small enough for every AI app (one lost a 142 KB about_data answer and the notes on it):
 //   about_data with no topic is a short list when the full answer is large; whats_changed with no
 //   filter gives the newest entries that fit; news on a large answer is shown again on the next one
+// From 1.8.0, a note is also in structuredContent, as note_from_betanyc: two of three AI apps tested read
+//   only that part when an answer has it, so they lost the note
 //
 // Dependency-free: only node:fs and node:url, and the global fetch for the notes. Uses no TypeScript syntax that needs transforming (no enums,
 // namespaces or parameter properties), so Node 22.18+ runs it directly by type stripping and
@@ -35,7 +37,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-export const SHARED_MODULE_VERSION = "1.7.0";
+export const SHARED_MODULE_VERSION = "1.8.0";
 
 // --------------------------------------------------------------------------- types
 
@@ -2682,7 +2684,8 @@ export function toolListSize(tools: readonly object[], instructions = ""): numbe
 // It works on the messages going through the transport, not on each tool, so it covers every
 // tool, every error and any tool added later, for both SDK server styles. Rules it keeps: an answer
 // is never delayed or failed, and its data never changed (the note is a text block of its own, after
-// the data; a protocol error has no blocks, so there it goes after the error's message);
+// the data, and a key of its own in structuredContent when the answer has that; a protocol error has
+// no blocks, so there it goes after the error's message);
 // nothing about the person or the question is sent; stdout is left to the protocol (messages go to stderr).
 
 export const NOTICES_URL = "https://betanyc.github.io/mcp-notices/notices.json";
@@ -2931,6 +2934,10 @@ interface TransportLike {
   send: (...args: any[]) => Promise<void>;
 }
 
+/** The key a note has in structuredContent (1.8.0). An outputSchema allows it unless it says
+ * `additionalProperties: false` at its root, which no BetaNYC server's may. */
+export const NOTICE_KEY = "note_from_betanyc";
+
 const isLarge = (m: unknown): boolean => bytesOf(m) > NOTICES_LARGE_ANSWER_BYTES;
 
 /** Requests remembered while their answer is awaited. Only cancelled ones are never answered. */
@@ -2938,7 +2945,8 @@ const NOTICES_MAX_ASKED = 1_000;
 
 /** Add the notes to what a server sends through `transport`, and return the same transport.
  *
- * Only answers to tools/call are touched: urgent notes on every one, as a last text block, or after the
+ * Only answers to tools/call are touched: urgent notes on every one, as a last text block (and first in
+ * structuredContent, where there is one, because some apps read only that and may cut its end), or after the
  * message when the answer is a protocol error (it has no blocks). What someone connecting is told (news,
  * a newer version) goes once, on the first answer after connecting for which the list has been read, and
  * in about_betanyc. A large answer does not count: it may be lost on the way, so the next one has it again. It is not put in the server's instructions: an AI app keeps those for the whole
@@ -2966,7 +2974,14 @@ export function withNotices<T extends TransportLike>(transport: T, notices: Noti
     const note = notices.forAnswer({ connect: owed || tool === "about_betanyc" });
     let out: unknown = m;
     if (isPlainObject(m.result) && Array.isArray(m.result.content)) {
-      if (note) out = { ...m, result: { ...m.result, content: [...m.result.content, { type: "text", text: note }] } };
+      if (note) {
+        const data = m.result.structuredContent;
+        out = { ...m, result: {
+          ...m.result,
+          content: [...m.result.content, { type: "text", text: note }],
+          ...(isPlainObject(data) && !(NOTICE_KEY in data) && { structuredContent: { [NOTICE_KEY]: note, ...data } }),
+        } };
+      }
     } else if (isPlainObject(m.error) && typeof m.error.message === "string") {
       if (note) out = { ...m, error: { ...m.error, message: `${m.error.message}\n\n${note}` } };
     } else return m; // no place for a note: still owed
