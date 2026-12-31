@@ -32,7 +32,7 @@ export const FIELDS = [
   ["city", "City"],
   ["state", "State"],
   ["postal_code", "Postal code (as printed)"],
-  ["zip", "ZIP (derived)", "Where the grantee gets mail, not where services were delivered."],
+  ["zip", "ZIP (derived)", "Read by BetaNYC from the ZIP printed in the grantee's mailing address. Not where services were delivered."],
   ["zip_status", "BetaNYC's ZIP check", (a) => `${zipCheckNote(a.zip_status, a.zip)}.`],
   ["zip_candidates", "ZIP candidates"],
   ["fiscal_conduit", "Fiscal conduit"],
