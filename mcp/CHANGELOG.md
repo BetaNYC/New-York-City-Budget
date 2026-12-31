@@ -8,6 +8,7 @@ All notable changes to `@betanyc/nyc-budget-mcp` are documented here. Format fol
 
 ### Changed
 
+- Node 22.12 or newer (was 22): a package the MCP SDK now brings in needs it.
 - The ZIP check's sentences moved to `src/checkwords.ts`, so the explorer's award page shows the same
   words as `search_disclosure_awards` (#352). The tool's answers are unchanged.
 
