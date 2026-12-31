@@ -1,3 +1,4 @@
+import { zipCheckNote } from "../../../../mcp/dist/checkwords.js";
 import { useDuckDB, useQueries } from "../duckdb/useDuckDB.js";
 import { PHASES, ensureData } from "../duckdb/store.js";
 import { aboutMb, bytesOf, tablesForView } from "../duckdb/needs.js";
@@ -8,8 +9,9 @@ import { Notice, Status } from "../components/ui.jsx";
 import { ScForAward, scYearsOf } from "./ScheduleC.jsx";
 import { OdPanel, useOdCoverage, useOdForRows } from "../components/OpenData.jsx";
 
-/** Columns in the order shown, with a label and, where the data needs one, a short explanation. */
-const FIELDS = [
+/** Columns in the order shown, with a label and, where the data needs one, a short explanation: a
+ * sentence, or a function of the award. */
+export const FIELDS = [
   ["fiscal_year", "Fiscal year"],
   ["legal_name", "Organization (legal name)"],
   ["ein", "EIN", "Digits only. One EIN can pool many bodies (a fiscal sponsor, or the City itself)."],
@@ -30,8 +32,8 @@ const FIELDS = [
   ["city", "City"],
   ["state", "State"],
   ["postal_code", "Postal code (as printed)"],
-  ["zip", "ZIP (derived)", "Where the grantee gets mail, not where services were delivered."],
-  ["zip_status", "ZIP status"],
+  ["zip", "ZIP (derived)", "Read by BetaNYC from the ZIP printed in the grantee's mailing address. Not where services were delivered."],
+  ["zip_status", "BetaNYC's ZIP check", (a) => `${zipCheckNote(a.zip_status, a.zip)}.`],
   ["zip_candidates", "ZIP candidates"],
   ["fiscal_conduit", "Fiscal conduit"],
   ["fiscal_conduit_ein", "Fiscal conduit EIN"],
@@ -122,7 +124,7 @@ function Detail({ a, manifest, state, go, scYears }) {
             </dt>
             <dd>
               {k === "amount" ? money(a[k]) : a[k] === null || a[k] === "" ? <span className="muted">blank</span> : String(a[k])}
-              {note ? <div className="muted small">{note}</div> : null}
+              {note ? <div className="muted small">{typeof note === "function" ? note(a) : note}</div> : null}
             </dd>
           </div>
         ))}

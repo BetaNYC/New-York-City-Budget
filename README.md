@@ -499,6 +499,8 @@ New-York-City-Budget/
   ([how](mcp/README.md#notes-from-betanyc)), and the capital book search answers right away with no
   year given ([#361](https://github.com/BetaNYC/New-York-City-Budget/pull/361)); the change is in the
   PDF tables download.
+- **2.3.1 (2026-12-30, tagged by a maintainer):** the explorer's award page says what the ZIP check tested, in the
+  MCP's words ([#352](https://github.com/BetaNYC/New-York-City-Budget/issues/352)).
 
 More: [`mcp/CHANGELOG.md`](mcp/CHANGELOG.md), [`data/retired/README.md`](data/retired/README.md),
 [`code/PARSING.md`](code/PARSING.md) (how each old file was made), and

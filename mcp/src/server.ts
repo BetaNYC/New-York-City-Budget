@@ -70,7 +70,7 @@ import {
   type MemberResolution,
   type ServedRow,
 } from "./pdfquery.js";
-import { otherFlagWords } from "./checkwords.js";
+import { otherFlagWords, zipCheckNote } from "./checkwords.js";
 import { agencyYearsSection, compareAdoptedModifiedText, searchAgencyBudgetText } from "./agency.js";
 import { allPlanReleases, capitalPlanYearsSection, PLAN_FUNDING, searchCapitalPlanText } from "./capitalplan.js";
 import { SHORT_TERM, wholeWordNote, type WordFilter } from "./textmatch.js";
@@ -153,34 +153,6 @@ Source: the NYC Council's expense funding disclosure workbooks — from the Coun
 const DISCLOSURE_CAVEAT =
   "Caveat: council_member is the Council's roster when the workbook was exported, not necessarily the member who sponsored the designation; the disclosure includes designations made after adoption, so it is not the adopted budget's Schedule C; status is a moment — Pending rows clear over time, so the Cleared figure is the headline, except in an early-snapshot year; the address is the grantee's mailing address as printed, not where services were delivered; the ZIP check under it is BetaNYC's: it tests that the printed ZIP is a 2020 Census ZIP area, not that it fits the street, so a wrong ZIP can pass.";
 
-/**
- * #70: what BetaNYC's ZIP check found, in words, shown on its own line under the Council's printed
- * address. The check is BetaNYC's, not a Council field (code/zcta_states.py derive_zip). It tests the
- * printed ZIP's digits and that they are a 2020 Census ZIP area (ZCTA), in the row's state when one
- * is printed. Only the two PAD statuses (#247) look at the street address, so every other note says
- * the street was not checked: a ZIP that exists but is wrong for the street passes (2026-11-19 live
- * check: FCNY's "121 Avenue of the Americas ... NY 11691", FY2026–FY2027, is `valid`). The
- * zip_status codes stay as they are: they are the tool's filter values and the CSV's.
- */
-const NOT_STREET = "not checked against the street address";
-const ZIP_CHECK_NOTE: Record<string, (zip: string) => string> = {
-  valid: (z) => `${z} is a 2020 Census ZIP area, in the row's state when one is printed; ${NOT_STREET}`,
-  padded: (z) => `${z}: four digits printed, leading zero restored; a 2020 Census ZIP area in the row's state; ${NOT_STREET}`,
-  trimmed: (z) => `${z}: first five digits of a ragged ZIP+4; a 2020 Census ZIP area in the row's state; ${NOT_STREET}`,
-  repaired_extra_digit: (z) =>
-    `${z}: six digits printed; the only one-digit deletion that is a 2020 Census ZIP area in the row's state; ${NOT_STREET}`,
-  ambiguous_extra_digit: () =>
-    "no zip: six digits printed; more than one one-digit deletion is a 2020 Census ZIP area in the row's state, none picked",
-  not_a_zcta: (z) => `${z} is not a 2020 Census ZIP area: not verified, not fake (PO-box ZIPs have none)`,
-  state_mismatch: (z) => `${z} is a 2020 Census ZIP area in another state than the row's`,
-  invalid: () => "no zip: no ZIP could be read from the cell",
-  blank: () => "no zip: no ZIP printed",
-  repaired_by_address: (z) =>
-    `${z}: six digits printed; the street address matches exactly one NYC address in the City's address file (PAD), whose ZIP is one of the candidates`,
-  nyc_address_confirmed: (z) =>
-    `${z}: the street address and this ZIP match exactly one NYC address in the City's address file (PAD); the printed state names another state`,
-};
-
 const ROW_FLAG_NOTE: Record<string, string> = {
   not_an_award: "not_an_award: printed as a designation but not a grant to an organization (a lump allocation on the City's own EIN with no address); kept and counted in totals, as published",
   no_grantee_ein: "no_grantee_ein: No grantee EIN printed by the Council. Often a city program rather than a nonprofit.",
@@ -203,10 +175,9 @@ function addressLine(r: DisclosureRow): string {
   const street = [r.address1, r.address2, r.city].filter((x) => x && x.trim() !== "").join(", ");
   const tail = [r.state, r.postal_code].filter((x) => x && x.trim() !== "").join(" ");
   const printed = [street, tail].filter((x) => x !== "").join(", ") || "(none printed)";
-  const note = ZIP_CHECK_NOTE[r.zip_status]?.(r.zip) ?? `${r.zip || "no zip"}: unknown status`;
   return (
     `\n    grantee mailing address, as the Council printed it: ${printed}` +
-    `\n    BetaNYC's ZIP check, not the Council's: ${note}` +
+    `\n    BetaNYC's ZIP check, not the Council's: ${zipCheckNote(r.zip_status, r.zip)}` +
     (r.zip_candidates ? ` · candidates ${r.zip_candidates.split(";").join(", ")}` : "") +
     ` (zip_status=${r.zip_status})`
   );
