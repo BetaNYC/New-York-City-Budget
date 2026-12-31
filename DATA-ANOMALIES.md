@@ -617,6 +617,14 @@ in the Schedule C files moved. What a reader needs to know before using it:
   The cleanup rules used are recorded per row (`after_comma_dropped`, `unit_dropped`,
   `name_before_number`). Audit G7 and G12 read the check file themselves. These are grantee
   **mailing** addresses, not where services were delivered.
+- **A real ZIP that is wrong for the street passes the ZIP check (2026-12-30; GitHub #353).** The
+  FY2026 and FY2027 workbooks print ZIP `11691` (Far Rockaway, Queens) for the Fund for the City of
+  New York (EIN 13-2612524) at `121 Avenue of the Americas, 6th Floor, New York, NY`, in Manhattan:
+  58 rows in FY2026 and 54 in FY2027. In FY2023–FY2025 all 140 rows at that address print
+  `10013` (44, 47 and 49). All 112 are `zip_status` `valid`, because 11691 is a 2020 Census ZIP area in New
+  York: the check does not compare a ZIP with the street. `postal_code` and `zip` stay as printed, so
+  a search or a count by ZIP puts these grants in Far Rockaway. This is a separate case from the six-digit
+  `111691` above. Not reported to the Council yet (#353).
 - **One FY2016 `address2` cell (row 640) is a number formatted as a date** (`42037`, which Excel
   shows as 2015-02-02). The stored value is kept; what was meant is not knowable from the file.
 

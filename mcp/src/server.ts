@@ -70,7 +70,7 @@ import {
   type MemberResolution,
   type ServedRow,
 } from "./pdfquery.js";
-import { otherFlagWords } from "./checkwords.js";
+import { otherFlagWords, zipCheckNote } from "./checkwords.js";
 import { agencyYearsSection, compareAdoptedModifiedText, searchAgencyBudgetText } from "./agency.js";
 import { allPlanReleases, capitalPlanYearsSection, PLAN_FUNDING, searchCapitalPlanText } from "./capitalplan.js";
 import { SHORT_TERM, wholeWordNote, type WordFilter } from "./textmatch.js";
@@ -153,34 +153,6 @@ Source: the NYC Council's expense funding disclosure workbooks — from the Coun
 const DISCLOSURE_CAVEAT =
   "Caveat: council_member is the Council's roster when the workbook was exported, not necessarily the member who sponsored the designation; the disclosure includes designations made after adoption, so it is not the adopted budget's Schedule C; status is a moment — Pending rows clear over time, so the Cleared figure is the headline, except in an early-snapshot year; the address is the grantee's mailing address as printed, not where services were delivered; the ZIP check under it is BetaNYC's: it tests that the printed ZIP is a 2020 Census ZIP area, not that it fits the street, so a wrong ZIP can pass.";
 
-/**
- * #70: what BetaNYC's ZIP check found, in words, shown on its own line under the Council's printed
- * address. The check is BetaNYC's, not a Council field (code/zcta_states.py derive_zip). It tests the
- * printed ZIP's digits and that they are a 2020 Census ZIP area (ZCTA), in the row's state when one
- * is printed. Only the two PAD statuses (#247) look at the street address, so every other note says
- * the street was not checked: a ZIP that exists but is wrong for the street passes (2026-11-19 live
- * check: FCNY's "121 Avenue of the Americas ... NY 11691", FY2026–FY2027, is `valid`). The
- * zip_status codes stay as they are: they are the tool's filter values and the CSV's.
- */
-const NOT_STREET = "not checked against the street address";
-const ZIP_CHECK_NOTE: Record<string, (zip: string) => string> = {
-  valid: (z) => `${z} is a 2020 Census ZIP area, in the row's state when one is printed; ${NOT_STREET}`,
-  padded: (z) => `${z}: four digits printed, leading zero restored; a 2020 Census ZIP area in the row's state; ${NOT_STREET}`,
-  trimmed: (z) => `${z}: first five digits of a ragged ZIP+4; a 2020 Census ZIP area in the row's state; ${NOT_STREET}`,
-  repaired_extra_digit: (z) =>
-    `${z}: six digits printed; the only one-digit deletion that is a 2020 Census ZIP area in the row's state; ${NOT_STREET}`,
-  ambiguous_extra_digit: () =>
-    "no zip: six digits printed; more than one one-digit deletion is a 2020 Census ZIP area in the row's state, none picked",
-  not_a_zcta: (z) => `${z} is not a 2020 Census ZIP area: not verified, not fake (PO-box ZIPs have none)`,
-  state_mismatch: (z) => `${z} is a 2020 Census ZIP area in another state than the row's`,
-  invalid: () => "no zip: no ZIP could be read from the cell",
-  blank: () => "no zip: no ZIP printed",
-  repaired_by_address: (z) =>
-    `${z}: six digits printed; the street address matches exactly one NYC address in the City's address file (PAD), whose ZIP is one of the candidates`,
-  nyc_address_confirmed: (z) =>
-    `${z}: the street address and this ZIP match exactly one NYC address in the City's address file (PAD); the printed state names another state`,
-};
-
 const ROW_FLAG_NOTE: Record<string, string> = {
   not_an_award: "not_an_award: printed as a designation but not a grant to an organization (a lump allocation on the City's own EIN with no address); kept and counted in totals, as published",
   no_grantee_ein: "no_grantee_ein: No grantee EIN printed by the Council. Often a city program rather than a nonprofit.",
@@ -203,10 +175,9 @@ function addressLine(r: DisclosureRow): string {
   const street = [r.address1, r.address2, r.city].filter((x) => x && x.trim() !== "").join(", ");
   const tail = [r.state, r.postal_code].filter((x) => x && x.trim() !== "").join(" ");
   const printed = [street, tail].filter((x) => x !== "").join(", ") || "(none printed)";
-  const note = ZIP_CHECK_NOTE[r.zip_status]?.(r.zip) ?? `${r.zip || "no zip"}: unknown status`;
   return (
     `\n    grantee mailing address, as the Council printed it: ${printed}` +
-    `\n    BetaNYC's ZIP check, not the Council's: ${note}` +
+    `\n    BetaNYC's ZIP check, not the Council's: ${zipCheckNote(r.zip_status, r.zip)}` +
     (r.zip_candidates ? ` · candidates ${r.zip_candidates.split(";").join(", ")}` : "") +
     ` (zip_status=${r.zip_status})`
   );
@@ -628,20 +599,54 @@ function pdfTablesOrAnswer(tool: string): { tables: PdfTables } | { answer: Retu
 const linkCommit = (t: PdfTables) =>
   t.meta.source_commit_check === "pdfs_match" && t.meta.source_commit_scope === "origin/main" ? t.meta.source_commit : "";
 
+interface ListedPdfYear {
+  fiscal_year: number;
+  family: string;
+  status: string;
+  rows: number;
+}
+/** The family-years of data/pdf_years.csv when this package was built (meta.pdf_years_listed). */
+const listedPdfYears = (): ListedPdfYear[] => JSON.parse(getMeta("pdf_years_listed") ?? "[]");
+/**
+ * #355: installed tables are not refreshed on their own, so an answer that needs newer ones says how.
+ * A terminal does not have the data folder set in the AI app's settings; without it the command
+ * would update the default folder and this server would keep reading the old tables.
+ */
+const refreshTables = () =>
+  "To update them, run once in a terminal: npx @betanyc/nyc-budget-mcp@latest download --pdf-tables" +
+  (process.env.NYC_BUDGET_DATA_DIR?.trim() ? "\nThis server's settings choose the folder with NYC_BUDGET_DATA_DIR: set it to the same value in that terminal first, or the update goes to another folder." : "");
+
+/**
+ * The family-years this package lists that installed tables OLDER than the package lack, or hold
+ * with another status or row count. Tables built after the package are never called old.
+ */
+function outdatedPdfYears(t: PdfTables): ListedPdfYear[] {
+  if (!(t.meta.built_at < (getMeta("built_at") ?? ""))) return [];
+  const have = new Map((t.db.prepare("SELECT fiscal_year, family, status, rows FROM pdf_years").all() as ListedPdfYear[]).map((y) => [`${y.fiscal_year}|${y.family}`, y]));
+  return listedPdfYears().filter((y) => {
+    const h = have.get(`${y.fiscal_year}|${y.family}`);
+    return !h || h.status !== y.status || h.rows !== y.rows;
+  });
+}
+
 function pdfFooter(t: PdfTables, family: string): string {
   const c = linkCommit(t);
-  return `---\nSource: the Council's ${PDF_FAMILY_LABEL[family]} PDFs (source/FYNN/ in ${REPO_URL}), read and checked by BetaNYC (PDF-RECIPE.md; data/fyNN/pdf/ and data/pdf_years.csv). Tables built ${t.meta.built_at} from commit ${c ? c.slice(0, 12) : t.meta.source_commit_scope === "local" ? `${String(t.meta.source_commit).slice(0, 12)}, a local build (not checked against origin/main): no GitHub links` : "(none recorded: no GitHub links)"}. Served by @betanyc/nyc-budget-mcp v${PACKAGE_VERSION}.`;
+  const old = outdatedPdfYears(t).filter((y) => y.family === family).map((y) => y.fiscal_year).sort((a, b) => a - b);
+  const update = old.length ? `The PDF tables on this machine are out of date: ${PDF_FAMILY_LABEL[family]} for ${yearSpan(old)} is missing or has changed since. ${refreshTables()}\n\n` : "";
+  return `${update}---\nSource: the Council's ${PDF_FAMILY_LABEL[family]} PDFs (source/FYNN/ in ${REPO_URL}), read and checked by BetaNYC (PDF-RECIPE.md; data/fyNN/pdf/ and data/pdf_years.csv). Tables built ${t.meta.built_at} from commit ${c ? c.slice(0, 12) : t.meta.source_commit_scope === "local" ? `${String(t.meta.source_commit).slice(0, 12)}, a local build (not checked against origin/main): no GitHub links` : "(none recorded: no GitHub links)"}. Served by @betanyc/nyc-budget-mcp v${PACKAGE_VERSION}.`;
 }
 
 /** The family's checked years, and the answer for a year that is not one of them. */
 function pdfYearGuard(t: PdfTables, family: string, fy?: number): { years: number[]; text?: string } {
   const years = familyYears(t.db, family).map((y) => y.fiscal_year);
   if (fy == null || years.includes(fy)) return { years };
-  const why =
-    fy < 2018
+  const old = outdatedPdfYears(t).some((y) => y.family === family && y.fiscal_year === fy);
+  const why = old
+    ? `FY${fy} ${PDF_FAMILY_LABEL[family]} is checked, but it is not in the PDF tables on this machine.`
+    : fy < 2018
       ? `FY${fy} is not available yet: only the old parser read that year's ${PDF_FAMILY_LABEL[family]}, and its output is never served (it lost and merged rows without saying so). The year will be served once it is redone and checked.`
       : `FY${fy} ${PDF_FAMILY_LABEL[family]} is not in the checked tables.`;
-  return { years, text: `${why} Checked years: ${yearSpan(years)}.\n\n${pdfFooter(t, family)}` };
+  return { years, text: `${why} ${old ? "Years on this machine" : "Checked years"}: ${yearSpan(years)}.\n\n${pdfFooter(t, family)}` };
 }
 
 /** Every served row's tail: status, flags, review entries, hidden text, page-image fields, links. */
@@ -975,27 +980,30 @@ function termsText(res: ReturnType<typeof searchTerms>): string {
 
 /** The PDF families' status, per fiscal year, from the index and the download (list_available_fiscal_years). */
 function pdfYearsSection(): string[] {
-  const listed = JSON.parse(getMeta("pdf_years_listed") ?? "[]") as { fiscal_year: number; family: string; status: string; rows: number }[];
+  const listed = listedPdfYears();
   const { tables, problem } = openPdfTables();
-  const have = new Map((tables ? (tables.db.prepare("SELECT fiscal_year, family, status, rows FROM pdf_years").all() as typeof listed) : []).map((y) => [`${y.fiscal_year}|${y.family}`, y]));
+  const have = new Map((tables ? (tables.db.prepare("SELECT fiscal_year, family, status, rows FROM pdf_years").all() as ListedPdfYear[]) : []).map((y) => [`${y.fiscal_year}|${y.family}`, y]));
   const years = [...new Set([...listed.map((y) => y.fiscal_year), ...[...have.values()].map((y) => y.fiscal_year)])].sort((a, b) => b - a);
   const L = [
     "Checked PDF tables (search_schedule_c_awards, search_transparency_changes, search_capital_book, search_terms_conditions): " +
       (tables ? `installed, built ${tables.meta.built_at}.` : `NOT INSTALLED on this machine${problem ? ` (${problem})` : ""}; the statuses below are this package's record of what the download holds.`),
   ];
+  const outdated = new Set((tables ? outdatedPdfYears(tables) : []).map((y) => `${y.fiscal_year}|${y.family}`));
   for (const fy of years) {
     const fams = Object.keys(PDF_FAMILY_LABEL).flatMap((f) => {
       const l = listed.find((y) => y.fiscal_year === fy && y.family === f);
       const h = have.get(`${fy}|${f}`);
       const y = h ?? l;
       if (!y) return [];
-      const differs = tables && l && h && l.status !== h.status ? ` (this package lists it as ${STATUS_LABEL[l.status]}; download again for the newer tables)` : "";
-      const missing = tables && l && !h ? " (not in the installed download; download again)" : "";
+      const old = l && outdated.has(`${fy}|${f}`);
+      const differs = old && h ? ` (this package lists it as ${STATUS_LABEL[l.status] ?? l.status}, ${n(l.rows)} rows; download again for the newer tables)` : "";
+      const missing = old && !h ? " (not in the installed download; download again)" : tables && !h ? " (not in the installed download)" : "";
       return [`${PDF_FAMILY_LABEL[f].replace(/ \(the capital book\)/, "")} ${STATUS_LABEL[y.status] ?? y.status} (${n(y.rows)} rows)${differs}${missing}`];
     });
     L.push(`  FY${fy}: ${fams.join("; ")}`);
   }
   L.push("  FY2008–FY2017: not available yet. Only the old parser read those years, and its output is never served.");
+  if (outdated.size) L.push(`  The PDF tables on this machine are out of date. ${refreshTables()}`);
   if (!tables) L.push("", howToAdd());
   return L;
 }

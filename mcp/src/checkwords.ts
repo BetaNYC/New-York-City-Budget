@@ -210,3 +210,38 @@ export function otherFlagWords(flags: unknown, plainNotes: readonly unknown[]): 
   const said = plainNotes.map((n) => String(n ?? ""));
   return flagWords(flags).filter((w) => !said.some((p) => p.startsWith(w)));
 }
+
+/**
+ * #70: what BetaNYC's ZIP check found, in words, shown beside the Council's printed address.
+ * The check is BetaNYC's, not a Council field (code/zcta_states.py derive_zip). It tests the
+ * printed ZIP's digits and that they are a 2020 Census ZIP area (ZCTA), in the row's state when one
+ * is printed. Only the two PAD statuses (#247) look at the street address, so every other note says
+ * the street was not checked: a ZIP that exists but is wrong for the street passes (2026-11-19 live
+ * check: FCNY's "121 Avenue of the Americas ... NY 11691", FY2026–FY2027, is `valid`). The
+ * zip_status codes stay as they are: they are the tool's filter values and the CSV's. The MCP's
+ * address line and the explorer's award page (#352) both show these sentences.
+ */
+const NOT_STREET = "not checked against the street address";
+export const ZIP_CHECK_NOTE: Record<string, (zip: string) => string> = {
+  valid: (z) => `${z} is a 2020 Census ZIP area, in the row's state when one is printed; ${NOT_STREET}`,
+  padded: (z) => `${z}: four digits printed, leading zero restored; a 2020 Census ZIP area in the row's state; ${NOT_STREET}`,
+  trimmed: (z) => `${z}: first five digits of a ragged ZIP+4; a 2020 Census ZIP area in the row's state; ${NOT_STREET}`,
+  repaired_extra_digit: (z) =>
+    `${z}: six digits printed; the only one-digit deletion that is a 2020 Census ZIP area in the row's state; ${NOT_STREET}`,
+  ambiguous_extra_digit: () =>
+    "no zip: six digits printed; more than one one-digit deletion is a 2020 Census ZIP area in the row's state, none picked",
+  not_a_zcta: (z) => `${z} is not a 2020 Census ZIP area: not verified, not fake (PO-box ZIPs have none)`,
+  state_mismatch: (z) => `${z} is a 2020 Census ZIP area in another state than the row's`,
+  invalid: () => "no zip: no ZIP could be read from the cell",
+  blank: () => "no zip: no ZIP printed",
+  repaired_by_address: (z) =>
+    `${z}: six digits printed; the street address matches exactly one NYC address in the City's address file (PAD), whose ZIP is one of the candidates`,
+  nyc_address_confirmed: (z) =>
+    `${z}: the street address and this ZIP match exactly one NYC address in the City's address file (PAD); the printed state names another state`,
+};
+
+/** The ZIP check's sentence for a row's zip_status and derived zip. */
+export function zipCheckNote(status: unknown, zip: unknown): string {
+  const z = String(zip ?? "");
+  return ZIP_CHECK_NOTE[String(status ?? "")]?.(z) ?? `${z || "no zip"}: unknown status`;
+}

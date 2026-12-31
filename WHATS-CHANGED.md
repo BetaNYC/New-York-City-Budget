@@ -7,6 +7,14 @@ This page lists the changes to BetaNYC's New York City Budget site and its AI se
 
 To report a bug in this server or ask for a new feature, open an issue at https://github.com/BetaNYC/New-York-City-Budget/issues.
 
+## Unreleased: A ZIP check that says what it checked
+
+- **Tags:** Site, MCP
+- **What changed:** The budget explorer's page for one award showed "ZIP status: valid" under the mailing address. That read as if we had checked the address. We had not. We check that the ZIP is a real Census ZIP area in the state that is printed, not that it fits the street. The page now says that in words, the same words the AI server uses. No data changed. Also fixed: if you run the server yourself and downloaded the tables read from the Council's budget documents a while ago, a question about a newer year could be answered as if we did not have that year. The server now says your copy is out of date and gives you the command that updates it.
+- **Who it affects:** People who map or count Council awards by ZIP, and people who run the server with an older download of the tables. In Fiscal Years 2026 and 2027, the Council's spreadsheet prints a Far Rockaway ZIP, 11691, for one Manhattan address used by the Fund for the City of New York, on 112 awards. We show it as the Council printed it.
+- **MCP version:** [nyc-budget-mcp 2.3.1](mcp/CHANGELOG.md)
+- **More detail:** [The issue](https://github.com/BetaNYC/New-York-City-Budget/issues/352) · [Old downloads](https://github.com/BetaNYC/New-York-City-Budget/issues/355) · [The Far Rockaway ZIP](https://github.com/BetaNYC/New-York-City-Budget/issues/353)
+
 ## 2026-12-29: The capital book search answers right away
 
 - **Tags:** MCP
