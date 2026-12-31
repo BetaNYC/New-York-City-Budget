@@ -301,9 +301,13 @@ def t474_split(rows):
     """Separate t474's well-formed rows from the fragments of records that were broken across
     rows (a quote or line break inside a description). -> (good, heads, tails).
     head: report year, ID and budget line present, no award and no fiscal year (the record's
-          first half). tail: `reported` is not a year (the rest of a description spilled in)."""
+          first half). tail: `reported` is not a year (the rest of a description spilled in).
+    `reported` is "2019" in the 2026-10-14 pull and, as #362 reports, "FY19" in the 2026-12-15
+    update; both read as 2019, so a re-pull never turns every row into a fragment."""
     good, heads, tails = [], [], []
     for r in rows:
+        if re.fullmatch(r"FY\d\d", r["reported"]):
+            r = {**r, "reported": "20" + r["reported"][2:]}
         year_ok = bool(re.fullmatch(r"20\d\d", r["reported"]))
         if not year_ok:
             tails.append(r)

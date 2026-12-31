@@ -189,12 +189,13 @@ def q_t474(ctx):
     want_s, got_s = collections.defaultdict(Decimal), collections.defaultdict(Decimal)
     blank_raw = set()
     for r in raw:
-        if not re.fullmatch(r"20(19|2[0-5])", r["reported"]):
+        # "FY19" is the same year as "2019" (#362: the 2026-12-15 update).
+        if not re.fullmatch(r"(20|FY)(19|2[0-5])", r["reported"]):
             continue
         if not r["award"]:
             blank_raw.add(r[":id"])
             continue
-        k = (int(r["reported"]), 2000 + int(r["fiscal_year"][2:]))
+        k = (2000 + int(r["reported"][-2:]), 2000 + int(r["fiscal_year"][2:]))
         want[k] += 1
         want_s[k] += Decimal(r["award"])
     blank_tab = set()
