@@ -4,6 +4,13 @@ All notable changes to `@betanyc/nyc-budget-mcp` are documented here. Format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.3.1 — Unreleased
+
+### Changed
+
+- The ZIP check's sentences moved to `src/checkwords.ts`, so the explorer's award page shows the same
+  words as `search_disclosure_awards` (#352). The tool's answers are unchanged.
+
 ## 2.3.0 — 2026-12-29
 
 Moves to BetaNYC's shared module 1.8.0.
