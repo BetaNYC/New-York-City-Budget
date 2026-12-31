@@ -217,15 +217,20 @@ export function verifyOpenData(db) {
     const n = db.prepare(sql).get().n;
     if (n) problems.push(`open_data_crosswalk: ${n} ${what} rows name no record in the index`);
   };
-  orphan(`SELECT COUNT(*) n FROM open_data_crosswalk x WHERE family = 'expense' AND NOT EXISTS
-          (SELECT 1 FROM disclosure d WHERE d.fiscal_year = x.fiscal_year AND d.source_row = CAST(x.record_row AS INTEGER))`, "expense");
-  orphan(`SELECT COUNT(*) n FROM open_data_crosswalk x WHERE family = 'capital_award' AND record_pdf = 0 AND NOT EXISTS
-          (SELECT 1 FROM capital_council c WHERE c.report_year = x.fiscal_year AND c.source_row = x.record_row
-             AND (c.amount_fy = x.record_amount_fy OR (c.amount_fy IS NULL AND x.record_amount_fy IS NULL)))`, "capital award");
-  orphan(`SELECT COUNT(*) n FROM open_data_crosswalk x WHERE family = 'capital_award' AND record_pdf = 1 AND NOT EXISTS
-          (SELECT 1 FROM pdf_capital_sd p WHERE p.fiscal_year = x.fiscal_year AND p.sub_id = x.record_row AND p.part = 'I')`, "PDF capital");
-  orphan(`SELECT COUNT(*) n FROM open_data_crosswalk x WHERE family = 'terms_unit' AND NOT EXISTS
-          (SELECT 1 FROM pdf_terms p WHERE p.fiscal_year = x.fiscal_year AND p.item_number = CAST(x.record_row AS INTEGER))`, "T&C");
+  // LEFT JOIN, not NOT EXISTS: SQLite builds its own index for a join, but scanned the whole record
+  // table once per crosswalk row for NOT EXISTS (minutes of every build).
+  orphan(`SELECT COUNT(*) n FROM open_data_crosswalk x LEFT JOIN disclosure d
+          ON d.fiscal_year = x.fiscal_year AND d.source_row = CAST(x.record_row AS INTEGER)
+          WHERE x.family = 'expense' AND d.rowid IS NULL`, "expense");
+  orphan(`SELECT COUNT(*) n FROM open_data_crosswalk x LEFT JOIN capital_council c
+          ON c.report_year = x.fiscal_year AND c.source_row = x.record_row AND c.amount_fy IS x.record_amount_fy
+          WHERE x.family = 'capital_award' AND x.record_pdf = 0 AND c.rowid IS NULL`, "capital award");
+  orphan(`SELECT COUNT(*) n FROM open_data_crosswalk x LEFT JOIN pdf_capital_sd p
+          ON p.fiscal_year = x.fiscal_year AND p.sub_id = x.record_row AND p.part = 'I'
+          WHERE x.family = 'capital_award' AND x.record_pdf = 1 AND p.rowid IS NULL`, "PDF capital");
+  orphan(`SELECT COUNT(*) n FROM open_data_crosswalk x LEFT JOIN pdf_terms p
+          ON p.fiscal_year = x.fiscal_year AND p.item_number = CAST(x.record_row AS INTEGER)
+          WHERE x.family = 'terms_unit' AND p.rowid IS NULL`, "T&C");
   for (const t of ["open_data_crosswalk", "open_data_coverage", "open_data_datasets", "open_data_rules"]) {
     if (db.prepare(`SELECT COUNT(*) n FROM ${t}`).get().n === 0) problems.push(`${t}: 0 rows`);
   }
