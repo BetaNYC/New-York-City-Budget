@@ -56,7 +56,7 @@ export default function Compare({ state, set, go, manifest, years, capitalYears,
           </HashLink>
         ))}
       </nav>
-      {sec === "terms" ? null : <CapitalFills years={[fyA, fyB]} />}
+      {["totals", "member", "line"].includes(sec) ? <CapitalFills years={[fyA, fyB]} /> : null}
       {sec === "totals" ? (
         <Totals fyA={fyA} fyB={fyB} ctx={ctx} state={state} go={go} />
       ) : sec === "terms" ? (

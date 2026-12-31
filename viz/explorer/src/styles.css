@@ -112,6 +112,7 @@ table { border-collapse: collapse; }
 .num { text-align: right !important; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .gap { background: repeating-linear-gradient(135deg, #fffaf0, #fffaf0 6px, #fff3cd 6px, #fff3cd 12px); color: var(--warn-ink); }
 .tag { font-size: 0.8rem; color: var(--warn-ink); margin-top: 0.2rem; }
+.num .tag { white-space: normal; min-width: 14rem; }
 .amount-cell { display: flex; align-items: center; gap: 0.5rem; }
 .amount-cell span:first-child { min-width: 9rem; font-variant-numeric: tabular-nums; }
 .bar { display: inline-block; height: 0.7rem; background: var(--navy); border-radius: 0; max-width: 14rem; }

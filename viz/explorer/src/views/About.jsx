@@ -17,12 +17,12 @@ export default function About({ manifest }) {
         <>
           <p>
             It also shows <strong>tables we read from the Council's budget PDFs</strong>, FY2018 on: Schedule C, the transparency resolutions, the capital book,
-            and Terms and Conditions. Nothing else here comes from a PDF.
+            and Terms and Conditions. Nothing else here comes from a PDF, except the FY2018 capital list and four capital amounts (see Capital below).
           </p>
           <p>The PDF tables load only when you open their page, so the first page opens faster.</p>
         </>
       ) : (
-        <p>Nothing in this build is extracted from a PDF.</p>
+        <p>Nothing in this build comes from a PDF, except the FY2018 capital list and four capital amounts (see Capital below).</p>
       )}
       <h3>Expense awards</h3>
       <ul>
