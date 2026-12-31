@@ -100,6 +100,15 @@ def test_t474_split_records_are_flagged_never_reassembled():
         C.t474_split([_t(award="5", fiscal_year="")])
 
 
+def test_t474_reads_both_ways_the_council_writes_the_report_year():
+    """#362. FAILS if "FY20" (the Council's later update) is not read as 2020, or if text that
+    is not a year is."""
+    old, heads, tails = C.t474_rows([_t(), _t(**{":id": "h", "award": "", "fiscal_year": ""})])
+    new = C.t474_rows([_t(reported="FY20"), _t(**{":id": "h", "reported": "FY20", "award": "", "fiscal_year": ""})])
+    assert new[0] == old and len(old) == 2 and not tails and not new[2]
+    assert len(C.t474_split([_t(reported="FY2020 PARK")])[2]) == 1
+
+
 def test_reconcile_by_budget_line_uses_the_adopted_release():
     """A7. FAILS if the reconciliation uses a release other than the last one for the year, if
     a line equal in both years is not 'match', if the second year is ignored, or if lines
