@@ -12,7 +12,7 @@ Four more tools answer from the **checked tables BetaNYC reads from the Council'
 tables are an **optional download** (about 17 MB; 115 MB on disk), not part of the package: see
 [The checked PDF tables](#the-checked-pdf-tables-optional-download).
 
-> **Version 2.3.1** (2026-12-30) says when your PDF tables download is out of date, and how to update it
+> **Version 2.3.1** (2026-12-31) says when your PDF tables download is out of date, and how to update it
 > (#355). The ZIP check's words are now in one place, shared with the explorer (#352).
 > BetaNYC filled in four Council capital amounts that were blank, from the Council's own capital books (#362).
 >
