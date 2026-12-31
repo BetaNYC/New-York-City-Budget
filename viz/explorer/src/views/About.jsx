@@ -1,3 +1,4 @@
+import { capitalFillsNote } from "../../../../mcp/dist/checkwords.js";
 import { HowWeCheck, StateBadge } from "../components/OpenData.jsx";
 import { docUrl, REPO_URL } from "../paths.js";
 
@@ -48,6 +49,7 @@ export default function About({ manifest }) {
           FY2018 row says so. Nothing before FY2015 is in this dataset. See{" "}
           <a href={docUrl(commit, "data/capital/README.md")}>data/capital/README.md</a>.
         </li>
+        <li>{capitalFillsNote()}</li>
         <li>The comparison with OMB's adopted capital budget is by budget line only, the one key the two share.</li>
       </ul>
       {manifest?.include_reviewed ? (

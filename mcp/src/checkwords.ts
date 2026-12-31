@@ -25,6 +25,22 @@ export function capitalFillNote(rowFlag: string): string {
     : "";
 }
 
+/** Every amount BetaNYC filled in. mcp/test/capital.test.js holds this list to data/capital/council_capital_awards.csv. */
+export const CAPITAL_FILLS = [
+  { fy: 2020, project_id: "E CN817", amount: 170000, page: 39 },
+  { fy: 2020, project_id: "E CN832", amount: 300000, page: 39 },
+  { fy: 2022, project_id: "E CN673", amount: 55000, page: 34 },
+  { fy: 2023, project_id: "E CN136", amount: 150000, page: 11 },
+];
+
+/** For a view that shows Council capital totals for these years: what BetaNYC filled in, and from which page. "" when nothing. */
+export function capitalFillsNote(years: number[] = CAPITAL_FILLS.map((x) => x.fy)): string {
+  const f = CAPITAL_FILLS.filter((x) => years.includes(x.fy));
+  if (!f.length) return "";
+  const list = f.map((x) => `FY${x.fy} ${x.project_id}, $${x.amount.toLocaleString("en-US")} (FY${x.fy} book, PDF page ${x.page})`).join("; ");
+  return `BetaNYC filled in ${f.length === 1 ? "one Council capital amount" : `${f.length} Council capital amounts`} on budget line E D001: ${list}. These rows are broken in our copy of NYC Open Data (t474-a92g) and have no amount there, so we used the Council's own Section 254 capital books. Totals that count these projects include them.`;
+}
+
 /** Check code -> one short plain sentence. */
 export const CHECK_WORDS: Record<string, string> = {
   // ---- Capital book (§254 supporting detail): code/review_capital_sd.py

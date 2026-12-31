@@ -7,7 +7,7 @@ import { CAPITAL_FLAG_NOTE, count, flagNotes, money, plural } from "../format.js
 import { sourceLinks } from "../paths.js";
 import * as Q from "../query/sql.js";
 import { capitalFilters, capitalYear, writeHash } from "../state/hash.js";
-import { HashLink, Matched, NoData, Notice, Pager, SelectFilter, Status, TextFilter } from "../components/ui.jsx";
+import { CapitalFills, HashLink, Matched, NoData, Notice, Pager, SelectFilter, Status, TextFilter } from "../components/ui.jsx";
 import * as P from "../query/pdf.js";
 import { FlagBadge, ReviewedLabel, SourcePageLink } from "../components/pdf.jsx";
 import { CoverageStrip, OdCell, OdPanel, StateBadge, useOdCoverage, useOdForRows } from "../components/OpenData.jsx";
@@ -171,6 +171,7 @@ function Results({ data, state, set, go, pdfYears, extras }) {
           </tbody>
         </table>
       )}
+      <CapitalFills years={r.by_report_year.map((y) => Number(y.report_year))} />
       {r.matched > 0 && (
         <>
           <div className="table-wrap">

@@ -16,6 +16,7 @@ import { parse } from "csv-parse/sync";
 import Database from "better-sqlite3";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { CAPITAL_FILLS, capitalFillsNote } from "../dist/checkwords.js";
 import * as budgetServer from "../dist/server.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -167,6 +168,10 @@ test("the four amounts BetaNYC filled in are right, and each answer says who fil
     CAP.filter((r) => r.row_flag !== "").map((r) => [r.report_year, r.project_id, r.amount, r.row_flag]),
     FILLED.map(([fy, id, amt, p]) => [fy, id, amt, `amount_filled_by_betanyc_fy${fy}_sec254_pdf_p${p}`])
   );
+  assert.deepEqual(CAPITAL_FILLS.map((f) => [String(f.fy), f.project_id, String(f.amount), f.page]), FILLED);
+  assert.match(capitalFillsNote([2022]), /one Council capital amount on .*: FY2022 E CN673, \$55,000 \(FY2022 book, PDF page 34\)\./);
+  assert.equal(capitalFillsNote([2021, 2027]), "");
+  assert.ok((await call("list_available_fiscal_years", {})).text.includes(capitalFillsNote()));
   for (const [fy, id, amt, p] of FILLED) {
     const { text } = await cap({ fiscal_year: Number(fy), project_id: id });
     assert.deepEqual(shownAmounts(text), [Number(amt)], `FY${fy} ${id}`);

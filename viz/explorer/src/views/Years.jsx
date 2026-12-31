@@ -2,7 +2,7 @@ import { useQueries } from "../duckdb/useDuckDB.js";
 import { buildYears, headlineOk } from "../data/years.js";
 import { count, money } from "../format.js";
 import * as Q from "../query/sql.js";
-import { Status } from "../components/ui.jsx";
+import { CapitalFills, Status } from "../components/ui.jsx";
 
 /**
  * Totals by fiscal year, both datasets side by side. A year with no data says so, with the
@@ -19,6 +19,7 @@ export default function Years({ manifest, go }) {
         snapshots and in years that list other statuses besides Cleared and Pending. Capital figures are the amounts for the list's own year; amounts for
         later years are only plans.
       </p>
+      <CapitalFills />
       <Status loading={q.loading} error={q.error}>
         {q.data && <Table rows={buildYears(q.data.disc, Q.rollupCapital(q.data.cap).by_report_year, manifest.capital)} go={go} />}
       </Status>

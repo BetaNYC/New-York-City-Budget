@@ -2,7 +2,7 @@ import { useQueries } from "../duckdb/useDuckDB.js";
 import { VERDICT_LABEL, count, money } from "../format.js";
 import * as Q from "../query/sql.js";
 import { ombFilters } from "../state/hash.js";
-import { Matched, Notice, Pager, SelectFilter, Status, TextFilter } from "../components/ui.jsx";
+import { CapitalFills, Matched, Notice, Pager, SelectFilter, Status, TextFilter } from "../components/ui.jsx";
 
 /**
  * The Council's capital list against OMB's adopted capital budget, by budget line: this
@@ -17,10 +17,10 @@ export default function Omb({ state, set, ombYears }) {
       <h2>Council capital vs OMB</h2>
       <p className="lede">
         For each year and budget line, the Council's capital money next to OMB's adopted Capital Budget (NYC Open Data 46m8-77gv; each row names the release
-        used), for that year and the next. The budget line is the only thing the two lists share, so nothing here is matched project by project. In FY2020, FY2022 and FY2023 the
-        Council's sums on line E D001 include four amounts BetaNYC filled in from the Council's capital books. Years:{" "}
+        used), for that year and the next. The budget line is the only thing the two lists share, so nothing here is matched project by project. Years:{" "}
         {ombYears.map((y) => `FY${y}`).join(", ")}.
       </p>
+      <CapitalFills years={state.ofy == null ? ombYears : [Number(state.ofy)]} />
       <form className="filters" onSubmit={(e) => e.preventDefault()}>
         <SelectFilter
           label="Report year"

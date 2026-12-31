@@ -71,7 +71,7 @@ import {
   type MemberResolution,
   type ServedRow,
 } from "./pdfquery.js";
-import { capitalFillNote, otherFlagWords, zipCheckNote } from "./checkwords.js";
+import { capitalFillNote, capitalFillsNote, otherFlagWords, zipCheckNote } from "./checkwords.js";
 import { agencyYearsSection, compareAdoptedModifiedText, searchAgencyBudgetText } from "./agency.js";
 import { allPlanReleases, capitalPlanYearsSection, PLAN_FUNDING, searchCapitalPlanText } from "./capitalplan.js";
 import { SHORT_TERM, wholeWordNote, type WordFilter } from "./textmatch.js";
@@ -1892,6 +1892,7 @@ async function callDataTool(name: string, args: Record<string, unknown> | undefi
           ...excluded.map((y) => `• FY${y.fiscal_year} disclosure is not loaded: ${noteText(y.note)}`),
           ...early.map((y) => `• FY${y.fiscal_year} disclosure is an early snapshot: ${noteText(y.note)}`),
           "• FY2018 capital is PDF-derived: no Council workbook was found and NYC Open Data t474-a92g starts at FY2019, so it is Part I of the checked capital supporting-detail book (§254), whose review is closed (#202). It prints no council district.",
+          `• ${capitalFillsNote()}`,
           "• Nothing before FY2009 (disclosure) or FY2015 (capital). The OMB comparison covers " + yearSpan([...omb].sort((x, y) => x - y)) + ".",
           "• Retired in 2.0.0 and never served: the old PDF parser's output (Schedule C and its appendices, Terms & Conditions, §254 capital, transparency resolutions, and the Legistar crosswalk of those documents). They remain in the source repo for history. The checked tables below replace them, year by year.",
           "",
