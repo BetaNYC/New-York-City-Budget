@@ -599,20 +599,54 @@ function pdfTablesOrAnswer(tool: string): { tables: PdfTables } | { answer: Retu
 const linkCommit = (t: PdfTables) =>
   t.meta.source_commit_check === "pdfs_match" && t.meta.source_commit_scope === "origin/main" ? t.meta.source_commit : "";
 
+interface ListedPdfYear {
+  fiscal_year: number;
+  family: string;
+  status: string;
+  rows: number;
+}
+/** The family-years of data/pdf_years.csv when this package was built (meta.pdf_years_listed). */
+const listedPdfYears = (): ListedPdfYear[] => JSON.parse(getMeta("pdf_years_listed") ?? "[]");
+/**
+ * #355: installed tables are not refreshed on their own, so an answer that needs newer ones says how.
+ * A terminal does not have the data folder set in the AI app's settings; without it the command
+ * would update the default folder and this server would keep reading the old tables.
+ */
+const refreshTables = () =>
+  "To update them, run once in a terminal: npx @betanyc/nyc-budget-mcp@latest download --pdf-tables" +
+  (process.env.NYC_BUDGET_DATA_DIR?.trim() ? "\nThis server's settings choose the folder with NYC_BUDGET_DATA_DIR: set it to the same value in that terminal first, or the update goes to another folder." : "");
+
+/**
+ * The family-years this package lists that installed tables OLDER than the package lack, or hold
+ * with another status or row count. Tables built after the package are never called old.
+ */
+function outdatedPdfYears(t: PdfTables): ListedPdfYear[] {
+  if (!(t.meta.built_at < (getMeta("built_at") ?? ""))) return [];
+  const have = new Map((t.db.prepare("SELECT fiscal_year, family, status, rows FROM pdf_years").all() as ListedPdfYear[]).map((y) => [`${y.fiscal_year}|${y.family}`, y]));
+  return listedPdfYears().filter((y) => {
+    const h = have.get(`${y.fiscal_year}|${y.family}`);
+    return !h || h.status !== y.status || h.rows !== y.rows;
+  });
+}
+
 function pdfFooter(t: PdfTables, family: string): string {
   const c = linkCommit(t);
-  return `---\nSource: the Council's ${PDF_FAMILY_LABEL[family]} PDFs (source/FYNN/ in ${REPO_URL}), read and checked by BetaNYC (PDF-RECIPE.md; data/fyNN/pdf/ and data/pdf_years.csv). Tables built ${t.meta.built_at} from commit ${c ? c.slice(0, 12) : t.meta.source_commit_scope === "local" ? `${String(t.meta.source_commit).slice(0, 12)}, a local build (not checked against origin/main): no GitHub links` : "(none recorded: no GitHub links)"}. Served by @betanyc/nyc-budget-mcp v${PACKAGE_VERSION}.`;
+  const old = outdatedPdfYears(t).filter((y) => y.family === family).map((y) => y.fiscal_year).sort((a, b) => a - b);
+  const update = old.length ? `The PDF tables on this machine are out of date: ${PDF_FAMILY_LABEL[family]} for ${yearSpan(old)} is missing or has changed since. ${refreshTables()}\n\n` : "";
+  return `${update}---\nSource: the Council's ${PDF_FAMILY_LABEL[family]} PDFs (source/FYNN/ in ${REPO_URL}), read and checked by BetaNYC (PDF-RECIPE.md; data/fyNN/pdf/ and data/pdf_years.csv). Tables built ${t.meta.built_at} from commit ${c ? c.slice(0, 12) : t.meta.source_commit_scope === "local" ? `${String(t.meta.source_commit).slice(0, 12)}, a local build (not checked against origin/main): no GitHub links` : "(none recorded: no GitHub links)"}. Served by @betanyc/nyc-budget-mcp v${PACKAGE_VERSION}.`;
 }
 
 /** The family's checked years, and the answer for a year that is not one of them. */
 function pdfYearGuard(t: PdfTables, family: string, fy?: number): { years: number[]; text?: string } {
   const years = familyYears(t.db, family).map((y) => y.fiscal_year);
   if (fy == null || years.includes(fy)) return { years };
-  const why =
-    fy < 2018
+  const old = outdatedPdfYears(t).some((y) => y.family === family && y.fiscal_year === fy);
+  const why = old
+    ? `FY${fy} ${PDF_FAMILY_LABEL[family]} is checked, but it is not in the PDF tables on this machine.`
+    : fy < 2018
       ? `FY${fy} is not available yet: only the old parser read that year's ${PDF_FAMILY_LABEL[family]}, and its output is never served (it lost and merged rows without saying so). The year will be served once it is redone and checked.`
       : `FY${fy} ${PDF_FAMILY_LABEL[family]} is not in the checked tables.`;
-  return { years, text: `${why} Checked years: ${yearSpan(years)}.\n\n${pdfFooter(t, family)}` };
+  return { years, text: `${why} ${old ? "Years on this machine" : "Checked years"}: ${yearSpan(years)}.\n\n${pdfFooter(t, family)}` };
 }
 
 /** Every served row's tail: status, flags, review entries, hidden text, page-image fields, links. */
@@ -946,27 +980,30 @@ function termsText(res: ReturnType<typeof searchTerms>): string {
 
 /** The PDF families' status, per fiscal year, from the index and the download (list_available_fiscal_years). */
 function pdfYearsSection(): string[] {
-  const listed = JSON.parse(getMeta("pdf_years_listed") ?? "[]") as { fiscal_year: number; family: string; status: string; rows: number }[];
+  const listed = listedPdfYears();
   const { tables, problem } = openPdfTables();
-  const have = new Map((tables ? (tables.db.prepare("SELECT fiscal_year, family, status, rows FROM pdf_years").all() as typeof listed) : []).map((y) => [`${y.fiscal_year}|${y.family}`, y]));
+  const have = new Map((tables ? (tables.db.prepare("SELECT fiscal_year, family, status, rows FROM pdf_years").all() as ListedPdfYear[]) : []).map((y) => [`${y.fiscal_year}|${y.family}`, y]));
   const years = [...new Set([...listed.map((y) => y.fiscal_year), ...[...have.values()].map((y) => y.fiscal_year)])].sort((a, b) => b - a);
   const L = [
     "Checked PDF tables (search_schedule_c_awards, search_transparency_changes, search_capital_book, search_terms_conditions): " +
       (tables ? `installed, built ${tables.meta.built_at}.` : `NOT INSTALLED on this machine${problem ? ` (${problem})` : ""}; the statuses below are this package's record of what the download holds.`),
   ];
+  const outdated = new Set((tables ? outdatedPdfYears(tables) : []).map((y) => `${y.fiscal_year}|${y.family}`));
   for (const fy of years) {
     const fams = Object.keys(PDF_FAMILY_LABEL).flatMap((f) => {
       const l = listed.find((y) => y.fiscal_year === fy && y.family === f);
       const h = have.get(`${fy}|${f}`);
       const y = h ?? l;
       if (!y) return [];
-      const differs = tables && l && h && l.status !== h.status ? ` (this package lists it as ${STATUS_LABEL[l.status]}; download again for the newer tables)` : "";
-      const missing = tables && l && !h ? " (not in the installed download; download again)" : "";
+      const old = l && outdated.has(`${fy}|${f}`);
+      const differs = old && h ? ` (this package lists it as ${STATUS_LABEL[l.status] ?? l.status}, ${n(l.rows)} rows; download again for the newer tables)` : "";
+      const missing = old && !h ? " (not in the installed download; download again)" : tables && !h ? " (not in the installed download)" : "";
       return [`${PDF_FAMILY_LABEL[f].replace(/ \(the capital book\)/, "")} ${STATUS_LABEL[y.status] ?? y.status} (${n(y.rows)} rows)${differs}${missing}`];
     });
     L.push(`  FY${fy}: ${fams.join("; ")}`);
   }
   L.push("  FY2008–FY2017: not available yet. Only the old parser read those years, and its output is never served.");
+  if (outdated.size) L.push(`  The PDF tables on this machine are out of date. ${refreshTables()}`);
   if (!tables) L.push("", howToAdd());
   return L;
 }

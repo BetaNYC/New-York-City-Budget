@@ -157,6 +157,51 @@ test("list_available_fiscal_years reports every family-year's PDF status", async
   assert.match(text, /FY2008–FY2017: not available yet\. Only the old parser read those years/);
 });
 
+test("tables older than the package say so, name the missing year and give the update command (#355)", async () => {
+  // FAILS if a year the package lists but the download lacks reads as not checked, if a search with
+  // no year leaves it out silently, if either answer or the year list omits the command, or if tables
+  // newer than the package (a year withdrawn since) are called old.
+  const OLD = join(TMP, "old");
+  mkdirSync(join(OLD, "pdf-tables"), { recursive: true });
+  copyFileSync(TABLES_DB, join(OLD, "pdf-tables", "pdf-tables.db"));
+  const o = new Database(join(OLD, "pdf-tables", "pdf-tables.db"));
+  o.prepare("DELETE FROM pdf_years WHERE fiscal_year = 2027 AND family = 'transparency'").run();
+  o.prepare("DELETE FROM pdf_transparency WHERE fiscal_year = 2027").run();
+  o.prepare("UPDATE pdf_years SET rows = rows - 1 WHERE fiscal_year = 2026 AND family = 'schedule_c'").run();
+  o.prepare("UPDATE meta SET value = '2026-10-24T00:00:00.000Z' WHERE key = 'built_at'").run();
+  o.close();
+  const CMD = /out of date[\s\S]*npx @betanyc\/nyc-budget-mcp@latest download --pdf-tables/;
+  useDir(OLD);
+  try {
+    const one = (await call("search_transparency_changes", { fiscal_year: 2027 })).text;
+    assert.match(one, /^FY2027 Transparency resolutions is checked, but it is not in the PDF tables on this machine\. Years on this machine: FY2018–FY2026\./);
+    assert.match(one, CMD);
+    // The command must reach the folder this server reads, and the answer must not print its path.
+    assert.match(one, /NYC_BUDGET_DATA_DIR: set it to the same value in that terminal/);
+    assertNoLocalPath(one, OLD, "the update command");
+    assert.match((await call("search_transparency_changes", { limit: 1 })).text, /out of date: Transparency resolutions for FY2027 is missing or has changed since\./);
+    assert.doesNotMatch((await call("search_terms_conditions", { limit: 1 })).text, /out of date/, "a family the download has in full");
+    assert.match((await call("search_schedule_c_awards", { limit: 1 })).text, /out of date: Schedule C for FY2026 is missing or has changed since\./, "fewer rows than the package lists");
+    const years = (await call("list_available_fiscal_years")).text;
+    assert.match(years, CMD);
+    assert.match(years, /FY2027: .*Transparency resolutions [^;]*\(not in the installed download; download again\)/);
+  } finally {
+    useDir(WITH);
+  }
+  const newer = new Database(join(OLD, "pdf-tables", "pdf-tables.db"));
+  newer.prepare("UPDATE meta SET value = '2999-01-01T00:00:00.000Z' WHERE key = 'built_at'").run();
+  newer.close();
+  useDir(OLD);
+  try {
+    assert.match((await call("search_transparency_changes", { fiscal_year: 2027 })).text, /^FY2027 Transparency resolutions is not in the checked tables\./);
+    assert.doesNotMatch((await call("list_available_fiscal_years")).text, /out of date|download again/);
+  } finally {
+    useDir(WITH);
+  }
+  assert.doesNotMatch((await call("search_transparency_changes", { limit: 1 })).text, /out of date/);
+  assert.doesNotMatch((await call("list_available_fiscal_years")).text, /out of date/);
+});
+
 test("the retired 1.x tools point at the new tools", async () => {
   const want = {
     search_awards: "search_schedule_c_awards",
