@@ -493,6 +493,16 @@ export function normProjectId(v: string): string {
   return v.trim().replace(/\s+/g, " ").toUpperCase();
 }
 
+export interface CapitalFill {
+  report_year: number;
+  budget_line_norm: string;
+  project_id: string;
+  amount: number;
+  row_flag: string;
+}
+const FILL_COLUMNS = "report_year, budget_line_norm, project_id, amount, row_flag";
+const IS_FILLED = "row_flag LIKE 'amount_filled_by_betanyc%'";
+
 export interface CapitalTotal {
   rows: number;
   amount: number;
@@ -507,6 +517,8 @@ export interface CapitalResult {
   out_years: { amount_fy: number; rows: number; amount: number }[];
   /** Rows with no amount (split_record_amount_unknown). */
   amount_unknown: number;
+  /** Rows whose amount BetaNYC filled in from the Council's §254 book; counted in the totals. */
+  filled: CapitalFill[];
   by_report_year: { report_year: number; report_year_amounts: CapitalTotal; out_year_amounts: CapitalTotal; amount_unknown: number }[];
   sources: CapitalSource[];
   /** Distinct sponsor values a substring sponsor filter matched. */
@@ -618,6 +630,9 @@ export function searchCapital(f: CapitalFilters): CapitalResult {
     matched += g.n;
   }
 
+  const filled = db
+    .prepare(`SELECT ${FILL_COLUMNS} FROM capital_council ${w ? `${w} AND` : "WHERE"} ${IS_FILLED} ORDER BY seq`)
+    .all(...p) as CapitalFill[];
   const srcYears = byYear.size ? [...byYear.keys()] : f.fiscal_year != null ? [f.fiscal_year] : [];
   const sources = srcYears.length
     ? (db
@@ -649,6 +664,7 @@ export function searchCapital(f: CapitalFilters): CapitalResult {
     report_year_amounts,
     out_years,
     amount_unknown,
+    filled,
     by_report_year: [...byYear.values()],
     sources,
     matched_sponsors,
@@ -697,6 +713,8 @@ export interface OmbComparisonResult {
   matched: number;
   verdicts: Record<OmbVerdict, number>;
   by_year: { report_year: number; omb_pub_date: string; verdicts: Record<OmbVerdict, number> }[];
+  /** Amounts BetaNYC filled in that are part of the matched Council sums. */
+  filled: CapitalFill[];
   /** Distinct budget lines among the matched (report year, line) pairs. */
   distinct_lines: number;
   /**
@@ -743,6 +761,12 @@ export function compareCapitalToOmb(f: OmbComparisonFilters): OmbComparisonResul
   const distinct_lines = (db
     .prepare(`SELECT COUNT(DISTINCT budget_line_norm) AS n FROM capital_vs_omb ${w}`)
     .get(...p) as { n: number }).n;
+  const filled = db
+    .prepare(
+      `SELECT ${FILL_COLUMNS} FROM capital_council WHERE ${IS_FILLED}
+         AND (report_year, budget_line_norm) IN (SELECT report_year, budget_line_norm FROM capital_vs_omb ${w}) ORDER BY seq`
+    )
+    .all(...p) as CapitalFill[];
   const q: unknown[] = [];
   const wn = where([
     "report_year IN (SELECT DISTINCT report_year FROM capital_vs_omb)",
@@ -760,7 +784,7 @@ export function compareCapitalToOmb(f: OmbComparisonFilters): OmbComparisonResul
              ORDER BY report_year, budget_line_norm, seq`
           )
           .all(...q) as OmbComparisonResult["not_compared"]);
-  return { rows, matched, verdicts, by_year: [...years.values()], distinct_lines, not_compared };
+  return { rows, matched, verdicts, by_year: [...years.values()], distinct_lines, not_compared, filled };
 }
 
 /** Report years present in the comparison. */

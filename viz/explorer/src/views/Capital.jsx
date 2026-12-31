@@ -1,3 +1,4 @@
+import { capitalFillNote } from "../../../../mcp/dist/checkwords.js";
 import { useDuckDB, useQueries } from "../duckdb/useDuckDB.js";
 import { PHASES, ensureData } from "../duckdb/store.js";
 import { aboutMb, bytesOf, tablesForView } from "../duckdb/needs.js";
@@ -6,7 +7,7 @@ import { CAPITAL_FLAG_NOTE, count, flagNotes, money, plural } from "../format.js
 import { sourceLinks } from "../paths.js";
 import * as Q from "../query/sql.js";
 import { capitalFilters, capitalYear, writeHash } from "../state/hash.js";
-import { HashLink, Matched, NoData, Notice, Pager, SelectFilter, Status, TextFilter } from "../components/ui.jsx";
+import { CapitalFills, HashLink, Matched, NoData, Notice, Pager, SelectFilter, Status, TextFilter } from "../components/ui.jsx";
 import * as P from "../query/pdf.js";
 import { FlagBadge, ReviewedLabel, SourcePageLink } from "../components/pdf.jsx";
 import { CoverageStrip, OdCell, OdPanel, StateBadge, useOdCoverage, useOdForRows } from "../components/OpenData.jsx";
@@ -170,6 +171,7 @@ function Results({ data, state, set, go, pdfYears, extras }) {
           </tbody>
         </table>
       )}
+      <CapitalFills years={r.by_report_year.map((y) => Number(y.report_year))} />
       {r.matched > 0 && (
         <>
           <div className="table-wrap">
@@ -216,7 +218,9 @@ function Results({ data, state, set, go, pdfYears, extras }) {
                           row.council_district
                         )}
                       </td>
-                      <td className="num">{row.amount === null ? <span className="muted">unknown</span> : money(row.amount)}</td>
+                      <td className="num">{row.amount === null ? <span className="muted">unknown</span> : money(row.amount)}
+                        {capitalFillNote(row.row_flag) ? <div className="tag">{capitalFillNote(row.row_flag)}</div> : null}
+                      </td>
                       {pdf ? <PdfCell m={P.pdfMatchFor(pdf, row)} state={state} go={go} /> : null}
                       {extras ? <OdCell xs={od?.get(`${Number(row.report_year)}|${row.source_row}|${row.amount_fy ?? ""}`)} coverage={odCov} fy={row.report_year} /> : null}
                     </tr>
@@ -256,7 +260,7 @@ function PdfCell({ m, state, go }) {
 const CAPITAL_FIELDS = [
   ["report_year", "Report year", "The Council capital list the row comes from."],
   ["amount_fy", "Amount for fiscal year", "The report year, or an out-year."],
-  ["amount", "Amount", "Dollars as printed; negative on some technical adjustments."],
+  ["amount", "Amount", "Dollars as printed; negative on some technical adjustments. If BetaNYC filled it in, a note above says so."],
   ["title", "Title"],
   ["description", "Description"],
   ["sponsor", "Sponsor"],

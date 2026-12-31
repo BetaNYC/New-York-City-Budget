@@ -7,6 +7,7 @@
  * is in dollars, which DCP does not state (BetaNYC's check: CPDB = OMB's thousands x 1,000).
  * Figures from different sources are never added together.
  */
+import { capitalFillNote } from "./checkwords.js";
 import { getDb } from "./db.js";
 
 export interface CapitalPlanSource {
@@ -272,6 +273,12 @@ export function searchCapitalPlanText(a: CapitalPlanArgs): string {
         }).join(" · ")
     );
   }
+  const fills = db
+    .prepare(
+      "SELECT report_year, project_id, amount, row_flag FROM capital_council WHERE REPLACE(budget_line_norm, ' ', '') = ? AND row_flag LIKE 'amount_filled_by_betanyc%' ORDER BY seq"
+    )
+    .all(key) as { report_year: number; project_id: string; amount: number; row_flag: string }[];
+  for (const f of fills) L.push(`   FY${f.report_year} ${f.project_id}, ${dollars(f.amount)}: ${capitalFillNote(f.row_flag)}`);
   L.push("", PLAN_CAVEAT, "", sourcesFooter(version));
   return L.join("\n");
 }

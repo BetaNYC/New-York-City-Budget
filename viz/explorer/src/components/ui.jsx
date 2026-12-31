@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { capitalFillsNote } from "../../../../mcp/dist/checkwords.js";
 import { count, plural } from "../format.js";
 import { PAGE_SIZE } from "../query/sql.js";
 
@@ -21,6 +22,12 @@ export function Notice({ children, tone = "info" }) {
       {children}
     </div>
   );
+}
+
+/** Beside Council capital totals for these years (default: every year): the amounts BetaNYC filled in. */
+export function CapitalFills({ years }) {
+  const note = capitalFillsNote(years);
+  return note ? <p className="small">{note}</p> : null;
 }
 
 export function Pager({ page, matched, onPage }) {

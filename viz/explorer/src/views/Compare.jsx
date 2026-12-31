@@ -4,7 +4,7 @@ import * as D from "../compare/diff.js";
 import * as Q from "../compare/queries.js";
 import { writeHash } from "../state/hash.js";
 import { FlagBadge, ReviewedLabel, SourcePageLink } from "../components/pdf.jsx";
-import { HashLink, Notice, SelectFilter, Status } from "../components/ui.jsx";
+import { CapitalFills, HashLink, Notice, SelectFilter, Status } from "../components/ui.jsx";
 
 const SECTIONS = [
   ["totals", "Totals by source"],
@@ -56,6 +56,7 @@ export default function Compare({ state, set, go, manifest, years, capitalYears,
           </HashLink>
         ))}
       </nav>
+      {["totals", "member", "line"].includes(sec) ? <CapitalFills years={[fyA, fyB]} /> : null}
       {sec === "totals" ? (
         <Totals fyA={fyA} fyB={fyB} ctx={ctx} state={state} go={go} />
       ) : sec === "terms" ? (

@@ -559,6 +559,7 @@ EXCEL_ERROR = re.compile(r"#(?:N/A|REF!|VALUE!|DIV/0!|NAME\?|NUM!|NULL!|SPILL!|C
 
 CAPITAL_SOURCES = {"council_workbook", "open_data_t474"}
 CAPITAL_FLAGS = {"split_record_amount_unknown"}
+CAPITAL_FILLED = re.compile(r"amount_filled_by_betanyc_fy(20\d\d)_sec254_pdf_p[1-9]\d*")
 _CAP_LINE = re.compile(r"([A-Z]{1,2})[\s-]+([A-Z0-9]+)")
 
 
@@ -580,7 +581,10 @@ def _check_capital(res, body, header, idx):
             continue
         ry, fy, amt = r[idx["report_year"]], r[idx["amount_fy"]], r[idx["amount"]]
         flag, kind = r[idx["row_flag"]], r[idx["source_kind"]]
-        if flag not in CAPITAL_FLAGS | {""} or kind not in CAPITAL_SOURCES:
+        filled = CAPITAL_FILLED.fullmatch(flag)     # filled from that report year's own book
+        flag_ok = flag in CAPITAL_FLAGS | {""} or (
+            filled and filled.group(1) == ry == fy and kind == "open_data_t474")
+        if not flag_ok or kind not in CAPITAL_SOURCES:
             bad["vocabulary"] += 1
             first.setdefault("vocabulary", ln)
         if flag == "split_record_amount_unknown":

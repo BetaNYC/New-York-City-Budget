@@ -57,14 +57,18 @@ def test_k2_catches_a_totals_row_that_does_not_add_up():
 
 def test_k3_catches_a_dropped_t474_row_and_an_unflagged_blank(ctx):
     """FAILS if the committed table is reported, or a table missing one t474 row, or a raw
-    split record whose blank-amount row is not the table's, passes."""
+    split record whose row is filled without saying so, or is not the table's, passes."""
     assert A.q_t474(ctx)["status"] == "pass"
     t = [r for r in ctx["table"]]
     first = next(i for i, r in enumerate(t) if r["source_kind"] == "open_data_t474" and r["amount"])
     assert A.q_t474({"table": t[:first] + t[first + 1:]})["count"] >= 1
-    blank = next(i for i, r in enumerate(t) if r["source_kind"] == "open_data_t474" and not r["amount"])
+    # The rows t474 has no award for: BetaNYC filled their amounts, and the flag must say so.
+    blank = next(i for i, r in enumerate(t) if r["row_flag"].startswith("amount_filled_by_betanyc_"))
     t2 = copy.deepcopy(t)
-    t2[blank]["amount"], t2[blank]["amount_fy"] = "0", t2[blank]["report_year"]
+    t2[blank]["row_flag"] = ""
+    t4 = copy.deepcopy(t)
+    t4[blank]["amount"] = "999999"      # a wrong filled amount: t474's own fragments say otherwise
+    assert A.q_t474({"table": t4})["count"] == 1
     assert A.q_t474({"table": t2})["count"] >= 1
     t3 = copy.deepcopy(t)
     t3[blank]["source_row"] = "row-not-the-split-record"

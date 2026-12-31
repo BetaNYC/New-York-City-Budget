@@ -214,6 +214,8 @@ const CAPITAL_COLUMNS = ["report_year", "amount_fy", "project_id", "borough", "b
 // pdf_capital_sd (#202): FY2018, read from the CLOSED checked §254 book (PDF-derived, labeled).
 const CAPITAL_SOURCE_KINDS = new Set(["council_workbook", "open_data_t474", "pdf_capital_sd"]);
 const CAPITAL_ROW_FLAGS = new Set(["", "split_record_amount_unknown"]);
+// An amount BetaNYC filled in from that report year's §254 book (code/build_capital_council.py FILL_FLAG).
+const CAPITAL_FILLED = /^amount_filled_by_betanyc_fy(20\d\d)_sec254_pdf_p[1-9]\d*$/;
 const BUDGET_LINE_NORM = /^[A-Z]{1,2} [A-Z0-9]+$/;
 
 /**
@@ -427,7 +429,8 @@ function build() {
       seq++;
       const at = `${capRel} line ${seq + 1}`;
       if (!CAPITAL_SOURCE_KINDS.has(r.source_kind)) throw new Error(`${at}: source_kind ${JSON.stringify(r.source_kind)}`);
-      if (!CAPITAL_ROW_FLAGS.has(r.row_flag)) throw new Error(`${at}: row_flag ${JSON.stringify(r.row_flag)}`);
+      const filled = CAPITAL_FILLED.exec(r.row_flag);
+      if (filled ? filled[1] !== r.report_year || r.amount_fy !== r.report_year || r.source_kind !== "open_data_t474" : !CAPITAL_ROW_FLAGS.has(r.row_flag)) throw new Error(`${at}: row_flag ${JSON.stringify(r.row_flag)}`);
       if (r.budget_line_norm !== "" && !BUDGET_LINE_NORM.test(r.budget_line_norm)) {
         throw new Error(`${at}: budget_line_norm ${JSON.stringify(r.budget_line_norm)}`);
       }

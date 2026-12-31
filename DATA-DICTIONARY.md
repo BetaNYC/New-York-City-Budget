@@ -437,7 +437,7 @@ Built by `code/build_capital_council.py`; overview, sources per year and code me
 | Column | Meaning |
 |--------|---------|
 | `report_year` | The Council's capital list the row comes from (the workbook's year, or t474's `Reported`). |
-| `amount_fy` | The fiscal year the amount is for: the report year, or an out-year. Blank only on a `split_record_amount_unknown` row. |
+| `amount_fy` | The fiscal year the amount is for: the report year, or an out-year. Blank only on a `split_record_amount_unknown` row. On 4 rows BetaNYC filled it in: see `row_flag`. |
 | `project_id` | The Council's ID as printed (`E  CN459`, `E CN0001`, `CC0001`): unique within a year only, internal to budget negotiations, **not** an FMS project ID. Blank in FY2015 (none printed). |
 | `borough` | As printed: `K M Q R X`, `C` citywide; `A` and lower-case values are kept, meaning unconfirmed. |
 | `budget_line` | As printed (`P  D018`, `PW-DN846`). Blank in FY2016 (none printed). FY2015's comes from its "Project" column, which holds budget lines. |
@@ -445,10 +445,10 @@ Built by `code/build_capital_council.py`; overview, sources per year and code me
 | `council_district` | As printed: a comma list of district numbers and codes (00 Speaker, 88–99; `data/capital/README.md`). **Unusable for t474 years**: Open Data collapsed the lists into one number. |
 | `sponsor` | As printed: member surnames, delegations, caucuses, "Technical Adjustments", "Admin". |
 | `title`, `description` | As printed. t474's FY2019 `title` often names the organization. |
-| `amount` | Dollars, as printed; negative on some technical adjustments; blank only on a flagged split record. |
+| `amount` | Dollars, as printed; negative on some technical adjustments; blank only on a flagged split record. On 4 rows BetaNYC filled it in: see `row_flag`. |
 | `source_kind` | `council_workbook`, `open_data_t474`, or `pdf_capital_sd` (#202: FY2018 only, **PDF-derived**, Part I of the checked §254 book whose review is `closed`; `source_file` is the PDF, `source_row` its page and row such as `p4r1`, `council_district` blank because the book prints none, `sponsor` upper case as printed). |
 | `source_file`, `source_row` | The workbook and its 1-based sheet row, or the t474 file and the row's SODA `:id`. |
-| `row_flag` | `split_record_amount_unknown`: a t474 record broken across rows whose amount the Council's own files cannot prove (data/capital/RECONCILIATION.md §2). Blank otherwise. |
+| `row_flag` | `split_record_amount_unknown`: a t474 record broken across rows whose amount the Council's own files cannot prove (data/capital/RECONCILIATION.md §2); none today. `amount_filled_by_betanyc_fy<year>_sec254_pdf_p<page>`: **BetaNYC filled in `amount` and `amount_fy`**, because the t474 record is broken and has none; the amount is printed in the Council's §254 book for that year, on that PDF page (4 rows: FY2020 `E CN817` and `E CN832`, FY2022 `E CN673`, FY2023 `E CN136`). The other columns are as t474 has them. Blank otherwise. |
 
 ### `omb_capital_budget_council_lines.csv` and `omb_commitment_plan_council_lines.csv`
 

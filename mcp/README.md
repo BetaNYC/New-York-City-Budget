@@ -14,6 +14,7 @@ tables are an **optional download** (about 17 MB; 115 MB on disk), not part of t
 
 > **Version 2.3.1** (2026-12-30) says when your PDF tables download is out of date, and how to update it
 > (#355). The ZIP check's words are now in one place, shared with the explorer (#352).
+> BetaNYC filled in four Council capital amounts that were blank, from the Council's own capital books (#362).
 >
 > **Version 2.3.0** (2026-12-29): Copies you run yourself can show short notes from BetaNYC: urgent ones, such as a data source that is down, and now and then news. You can turn them down or off. See [Notes from BetaNYC](#notes-from-betanyc).
 > It also makes `search_capital_book` fast with no year given. The change is in
@@ -219,8 +220,9 @@ One row per (record, fiscal-year amount): a workbook lists the report year and o
 columns and t474 lists out-years as rows; both become one row per amount, with the year it is
 for in `amount_fy`. `fiscal_year` selects the Council's list for that year; totals report the
 list's own year (`amount_fy` = the list's year) and **out-year amounts separately**, never
-added together. Rows with no amount (five t474 records broken across rows, four of them in the
-served years, `split_record_amount_unknown`) are counted and kept out of every total.
+added together. Four t474 rows (FY2020, FY2022, FY2023) are broken and have no amount; BetaNYC filled
+it in from the Council's §254 book for that year, and each row and total says so, with the PDF page. A
+row with no amount to fill (`split_record_amount_unknown`, none today) is kept out of every total.
 
 - **`budget_line`** is exact, in the form agency code, space or `-`, line (`P D018`,
   `PW-DN846`); `PD018` is refused because where the agency code ends cannot be told. It is the

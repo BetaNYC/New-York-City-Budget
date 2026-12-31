@@ -20,6 +20,8 @@ Sources (every one committed, every one pinned by sha256 in its folder's manifes
     (§254), Part I, from data/fy18/pdf/capital_sd/ -- PDF-DERIVED, labeled source_kind
     pdf_capital_sd, and used only while that family-year is `closed` in data/pdf_years.csv and
     the PDF's sha256 is the one pdf_years.csv records.
+  Four FY2020-FY2023 amounts t474 lost (FILLED; approved by Noel Hidalgo 2026-12-30) are filled by
+    BetaNYC from the same year's §254 book. Each row's row_flag names the book and the PDF page.
   NYC Open Data 46m8-77gv "Capital Budget" (OMB, whole dollars) and 2cmn-uidm "Capital
     Commitment Plan" (OMB, THOUSANDS of dollars): reference tables, Council-series lines only.
 
@@ -98,7 +100,10 @@ HEADER_OVERRIDES = {2015: {"project": "budget_line"}}
 FIELDS = ["report_year", "amount_fy", "project_id", "borough", "budget_line",
           "budget_line_norm", "council_district", "sponsor", "title", "description", "amount",
           "source_kind", "source_file", "source_row", "row_flag"]
-ROW_FLAGS = ("split_record_amount_unknown",)
+# t474 records broken across rows whose amount BetaNYC fills from the Council's §254 book of the same
+# year: (report year, project ID). An ID alone is not enough: other years use the same IDs.
+FILLED = {(2020, "E CN817"), (2020, "E CN832"), (2022, "E CN673"), (2023, "E CN136")}
+FILL_FLAG = "amount_filled_by_betanyc_fy{fy}_sec254_pdf_p{page}"
 OMB_BUDGET_FIELDS = ["pub_date", "release", "proj_type", "budget_line", "budget_line_norm",
                      "budget_line_title", "funding", "yr1_fy", "year1_amt", "year2_amt",
                      "year3_amt", "year4_amt", "source_row"]
@@ -320,6 +325,25 @@ def t474_split(rows):
     return good, heads, tails
 
 
+def pdf_fill(fy, pid, line):
+    """(amount, PDF page) of one Part I project in fy's checked §254 book. A stop unless exactly one
+    row has the ID and budget line, its PDF is the committed one, and only fy has money."""
+    yy = str(fy)[2:]
+    path = os.path.join(ROOT, "data", f"fy{yy}", "pdf", "capital_sd", f"fy{yy}_capital_sd_projects.csv")
+    with open(path, newline="", encoding="utf-8") as f:
+        hits = [r for r in csv.DictReader(f) if r["part"] == "I" and P._clean(r["sub_id"]) == pid
+                and norm_line(r["budget_line"]) == line]
+    if len(hits) != 1:
+        raise ValueError(f"FY{fy} {pid} on {line}: {len(hits)} rows in the §254 book, expected 1")
+    r = hits[0]
+    if sha256(os.path.join(ROOT, r["source_pdf"])) != r["pdf_sha256"]:
+        raise ValueError(f"{r['source_pdf']}: not the PDF {path} was read from")
+    money = {c: Decimal(r[c]) for c in r if re.fullmatch(r"fy20\d\d", c) and r[c] not in ("", "0")}
+    if set(money) != {f"fy{fy}"}:
+        raise ValueError(f"FY{fy} {pid}: expected an amount for FY{fy} only, the book has {money}")
+    return money[f"fy{fy}"], int(r["pdf_page"])
+
+
 def t474_rows(rows, years=T474_YEARS):
     good, heads, tails = t474_split(rows)
     out = []
@@ -328,16 +352,21 @@ def t474_rows(rows, years=T474_YEARS):
         if ry not in years:
             continue
         head = r in heads
+        fy, amt = ("", "") if head else (2000 + int(r["fiscal_year"][2:]), fmt(amount(r["award"])))
+        flag = "split_record_amount_unknown" if head else ""
+        if head and (ry, P._clean(r["id"])) in FILLED:
+            filled, page = pdf_fill(ry, P._clean(r["id"]), norm_line(r["budget_line"]))
+            fy, amt, flag = ry, fmt(filled), FILL_FLAG.format(fy=ry, page=page)
         out.append({
-            "report_year": ry, "amount_fy": "" if head else 2000 + int(r["fiscal_year"][2:]),
+            "report_year": ry, "amount_fy": fy,
             "project_id": P._clean(r["id"]), "borough": P._clean(r["borough"]),
             "budget_line": P._clean(r["budget_line"]),
             "budget_line_norm": norm_line(r["budget_line"]),
             "council_district": r["council_district"], "sponsor": P._clean(r["sponsor"]),
             "title": P._clean(r["title"]), "description": P._clean(r["description"]),
-            "amount": "" if head else fmt(amount(r["award"])),
+            "amount": amt,
             "source_kind": "open_data_t474", "source_file": T474, "source_row": r[":id"],
-            "row_flag": "split_record_amount_unknown" if head else ""})
+            "row_flag": flag})
     return out, heads, tails
 
 
@@ -504,6 +533,9 @@ def build():
     t474_all = read_gz(T474)
     trows, heads, tails = t474_rows(t474_all)
     council += trows
+    got = sorted((r["report_year"], r["project_id"]) for r in trows if r["row_flag"].startswith("amount_filled"))
+    if got != sorted(FILLED):      # t474 fixed a row, or two broken rows share an ID: decide again
+        raise ValueError(f"filled {got}, expected exactly one row for each of {sorted(FILLED)}")
     for fy in sorted(PDF_YEARS):
         council += pdf_rows(fy)
     council.sort(key=lambda r: (r["report_year"], r["source_kind"], str(r["source_row"]).zfill(8),
@@ -531,13 +563,13 @@ def _usd(d):
 
 
 # What the §254 PDF reviews found against OMB (#208). Report only: no value here changes. Text,
-# not computed, since this build reads no PDF data; test_capital_review_notes.py recomputes
+# not computed; test_capital_review_notes.py recomputes
 # every figure from data/fyNN/pdf/capital_sd/ and fails if one goes stale.
 PDF_REVIEW_NOTES = [
     "### The §254 PDFs against OMB (FY2020 and FY2023 reviews)", "",
     ("Report only (#208). "
-     "Each year's printed supporting detail adds the records t474 broke across rows (§2), so it "
-     "closes part of the gaps above, not all:"), "",
+     "Each year's printed supporting detail has the records t474 broke across rows (§2), whose "
+     "amounts the table above now includes. The gaps to OMB that remain:"), "",
     ("- FY2020: OMB is $7,353,000 higher than the PDF on 11 budget lines: 7 where OMB is higher "
      "(`E D001` $2,500,000 after the PDF's `E CN817` and `E CN832`, $470,000; `HD D020`, "
      "`HW D102`, `HW D104`, `P D020`, `PV D467`, `PV DN031`) and 4 with no PDF row (`ED DN973`, "
@@ -579,9 +611,15 @@ def report_text(b):
     L += ["", ("**t474-a92g records broken across rows** (a quote or line break inside a "
           "description split each record). A record's first row keeps its ID and budget line "
           "but has no award and no fiscal year; the spilled text fragments carry what looks "
-          "like an award. Which fragment belongs to which record cannot be shown from the "
-          "Council's own files for these years, so first rows are kept with a blank amount and "
-          "`row_flag = split_record_amount_unknown`, and fragments are listed here, not used:"), ""]
+          "like an award. The fragments are listed here, not used. **BetaNYC filled in the amount** of "
+          f"the {len(FILLED)} records in the table from the Council's own §254 book for the same year, "
+          "and nothing else but its fiscal year; each `row_flag` names the book and the PDF page. A "
+          "record with no amount to fill would stay blank, `row_flag = split_record_amount_unknown`:"), ""]
+    for r in c:
+        if r["row_flag"].startswith("amount_filled_by_betanyc"):
+            L.append(f"- filled by BetaNYC: FY{r['report_year']} `{r['project_id']}`, "
+                     f"${_usd(Decimal(r['amount']))}, from the FY{r['report_year']} §254 book, PDF page "
+                     f"{r['row_flag'].rsplit('_p', 1)[1]} (first row `{r['source_row']}`)")
     for h in b["heads"]:
         L.append(f"- first row `{h[':id']}`: report {h['reported']}, ID `{h['id']}`, "
                  f"line `{h['budget_line']}`, {h['title']!r}"
@@ -604,7 +642,8 @@ def report_text(b):
         L.append(f"| FY{y} | {pub[y]} | {n} | {cnt['match']} | {cnt['differ']} | "
                  f"{cnt['council_only']} | {cnt['omb_only']} |")
     L += ["", ("Per line: `council_vs_omb_by_budget_line.csv`. The Council side for FY2019–FY2025 "
-          "is t474-a92g; for FY2026 and FY2027 the Council's workbook."), ""]
+          "is t474-a92g, plus the amounts BetaNYC filled in (§2); for FY2026 and FY2027 the Council's "
+          "workbook."), ""]
     rows, lines = len(b["recon"]), len({r["budget_line_norm"] for r in b["recon"]})
     L += [f"{rows:,} line-year comparisons ({lines:,} distinct budget lines).", ""]
     nc = not_compared(b["council"], b["recon"])

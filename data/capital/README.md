@@ -8,7 +8,8 @@ FY2027 2026-10-12); NYC Open Data pulled 2026-10-14 (t474-a92g rows last updated
 Built by `code/build_capital_council.py` (`--write`, `--check`); audited by
 `code/audit_capital.py` ([`CAPITAL-AUDIT.md`](CAPITAL-AUDIT.md)). One PDF-derived year, labeled:
 **FY2018** comes from Part I of the checked §254 book, whose review is `closed` (#202, below);
-every other year is a structured source. The
+every other year is a structured source, except four amounts BetaNYC filled in from the §254
+books (FY2020, FY2022, FY2023; [below](#known-problems-kept-visible)). The
 older `data/fyNN/capital/` files (under `data/retired/` for the years redone) come from the Section 254 PDFs, are a separate dataset, and are retired in 2.0 (kept for history, not served). This dataset is served by `@betanyc/nyc-budget-mcp` 2.0 (`search_council_capital`, `compare_capital_to_omb`).
 Column definitions: [`DATA-DICTIONARY.md`](../../DATA-DICTIONARY.md) § `data/capital/`.
 
@@ -29,7 +30,7 @@ Column definitions: [`DATA-DICTIONARY.md`](../../DATA-DICTIONARY.md) § `data/ca
 |---|---|---|
 | FY2015, FY2016, FY2017 | Council workbook, Internet Archive capture (`source/wayback-council/`) | The Council's own file. |
 | FY2018 | **PDF-derived**: Part I of the checked §254 supporting-detail book (`source/FY18/FY18-Sec254-Capital-ResoA-M499-Res1534-Res1535.pdf`, `data/fy18/pdf/capital_sd/`), `source_kind = pdf_capital_sd` | No workbook was found, and t474-a92g starts at FY2019. Added 2026-11-13 once the book's review was `closed` (#202; DATA-ANOMALIES §26). The book prints no council district, and its sponsor is upper case, sometimes several names. |
-| FY2019–FY2025 | NYC Open Data `t474-a92g` (published by the Council) | No workbook found for these years. |
+| FY2019–FY2025 | NYC Open Data `t474-a92g` (published by the Council); four amounts filled in by BetaNYC from the §254 books (below) | No workbook found for these years. |
 | FY2026 | Council workbook (RnD site, captured 2025-12-03) | Preferred over t474; the two are diffed (RECONCILIATION §4). |
 | FY2027 | Council workbook (RnD site, 2026-10-12) | t474 has no FY2027 yet. |
 
@@ -73,11 +74,21 @@ lower-case boroughs `k`, `x` (FY2016) and CD `1696` (FY2015, one record), kept a
 - **t474's `council_district` lost its lists.** Open Data typed the column as a number, so a
   comma list such as "22, 25, 29, 30, …" became one integer (`22252930459497004226`). Use
   `sponsor` for t474 years; the workbooks' `council_district` is the published text.
-- **5 t474 records are broken across rows** (12 rows): their first rows are kept with a blank
-  amount, `row_flag = split_record_amount_unknown`; the spilled fragments are listed in
-  RECONCILIATION §2, not used. The FY2026 one (`P CN1606`, $2,000,000) is proven by the
-  Council's FY2026 workbook; the FY2020, FY2022 and FY2023 ones cannot be, so those years'
-  totals omit them.
+- **BetaNYC filled in four amounts that t474 lost.** 5 t474 records are broken across rows (12
+  rows) and have no amount; the spilled fragments are listed in RECONCILIATION §2, not used. The
+  FY2026 one (`P CN1606`, $2,000,000) comes from the Council's FY2026 workbook. For the other four,
+  `code/build_capital_council.py` fills in the amount, and nothing else but its fiscal year, from
+  the Council's own §254 book for that year (decided by Noel Hidalgo, 2026-12-30). Each `row_flag`
+  says so and gives the PDF page:
+
+  | Record | Amount | Council book | PDF page |
+  |---|---:|---|---:|
+  | FY2020 `E CN817` | $170,000 | FY2020 §254 supporting detail (`source/FY20/`) | 39 |
+  | FY2020 `E CN832` | $300,000 | FY2020 §254 supporting detail (`source/FY20/`) | 39 |
+  | FY2022 `E CN673` | $55,000 | FY2022 §254 supporting detail (`source/FY22/`) | 34 |
+  | FY2023 `E CN136` | $150,000 | FY2023 §254 supporting detail (`source/FY23/`) | 11 |
+
+  They add $675,000. Each year's first-year total now equals the one its book prints.
 - **t474's `title` names the organization in many FY2019 rows** and the project from FY2020
   (e.g. FY2019 `VOLUNTEERS OF AMERICA` / description `CLARKE PLACE SENIOR RESIDENCE`).
   Observed, not measured at scale.

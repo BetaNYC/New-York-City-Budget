@@ -38,6 +38,7 @@ import {
   ZIP_STATUSES,
   OMB_VERDICTS,
   type CapitalResult,
+  type CapitalFill,
   type CapitalRow,
   type CapitalSource,
   type DisclosureResult,
@@ -70,7 +71,7 @@ import {
   type MemberResolution,
   type ServedRow,
 } from "./pdfquery.js";
-import { otherFlagWords, zipCheckNote } from "./checkwords.js";
+import { CAPITAL_FILLS, capitalFillNote, capitalFillsNote, otherFlagWords, zipCheckNote } from "./checkwords.js";
 import { agencyYearsSection, compareAdoptedModifiedText, searchAgencyBudgetText } from "./agency.js";
 import { allPlanReleases, capitalPlanYearsSection, PLAN_FUNDING, searchCapitalPlanText } from "./capitalplan.js";
 import { SHORT_TERM, wholeWordNote, type WordFilter } from "./textmatch.js";
@@ -374,7 +375,7 @@ function disclosureText(res: DisclosureResult, coverage: string): string {
 
 const CAPITAL_FOOTER = `
 ---
-Source: the NYC Council's capital designations — the Council's own capital workbooks (FY2015–FY2017 and FY2026 from Internet Archive captures, FY2027 downloaded from the Council RnD site) and, for FY2019–FY2025, NYC Open Data t474-a92g, published by the Council — built by BetaNYC (code/build_capital_council.py, data/capital/ in ${REPO_URL}). Amounts are as published. Served by @betanyc/nyc-budget-mcp v${PACKAGE_VERSION}.`.trim();
+Source: the NYC Council's capital designations — the Council's own capital workbooks (FY2015–FY2017 and FY2026 from Internet Archive captures, FY2027 downloaded from the Council RnD site) and, for FY2019–FY2025, NYC Open Data t474-a92g, published by the Council — built by BetaNYC (code/build_capital_council.py, data/capital/ in ${REPO_URL}). Amounts are as published, except ${CAPITAL_FILLS.length} that BetaNYC filled in from the Council's own Section 254 capital books (FY2020, FY2022, FY2023); every answer that counts one says which. Served by @betanyc/nyc-budget-mcp v${PACKAGE_VERSION}.`.trim();
 
 const CAPITAL_CAVEAT =
   "Caveat: FY2018 is PDF-DERIVED: no Council workbook was found and t474-a92g starts at FY2019, so its rows are Part I of the checked capital supporting-detail book (§254), whose review is closed (#202); every FY2018 row says so, prints no council district, and has its sponsor as printed (upper case, sometimes several names). A Council project ID is internal to budget negotiations, unique within one year only, and not an FMS/Checkbook project ID; the only key shared with OMB is the budget line, so any link from a row to a city project or contract would be a match by budget line and title, which this tool does not make, and there is no contract-level data here. sponsor is the surname or body as printed, with no Legistar ID attached (one surname can be different members in different years). The codes borough A, council district 80, ID prefix CC and ID type PN are not in the Council's data dictionary and their meaning is unconfirmed. Sums are this repo's arithmetic, not a Council figure (FY2015 and FY2016 print totals, and the rows equal them).";
@@ -401,6 +402,20 @@ function capitalSourceLine(s: CapitalSource): string {
   );
 }
 
+/** The amounts in an answer's sums that BetaNYC filled in: which project, how much, which book and page. */
+function filledNote(fills: CapitalFill[]): string {
+  return (
+    `Note: BetaNYC changed ${n(fills.length)} amount(s) counted here. The copy of the Council's list on NYC Open Data (t474-a92g) that we use has broken rows with no amount, so BetaNYC filled them in from the Council's own Section 254 capital books: ` +
+    fills
+      .map((f) => {
+        const [, fy, page] = /_fy(\d+)_sec254_pdf_p(\d+)$/.exec(f.row_flag) ?? [];
+        return `FY${f.report_year} ${f.project_id} (budget line ${f.budget_line_norm}) ${usd(f.amount)}, FY${fy} book, PDF page ${page}`;
+      })
+      .join("; ") +
+    "."
+  );
+}
+
 function capitalRowLine(r: CapitalRow): string {
   const amt =
     r.amount == null
@@ -415,7 +430,8 @@ function capitalRowLine(r: CapitalRow): string {
     (r.borough ? ` · borough ${r.borough}` : "") +
     `\n    title: ${r.title || "(none)"}` +
     (r.description ? `\n    description: ${r.description}` : "") +
-    `\n    ${r.source_kind === "open_data_t474" ? `t474-a92g row ${r.source_row}` : r.source_kind === "pdf_capital_sd" ? `PDF-derived: page ${r.source_row.replace(/^p(\d+)r(\d+)$/, "$1, row $2")} of the checked §254 book, ${r.source_file}` : `workbook row ${r.source_row}`}`
+    `\n    ${r.source_kind === "open_data_t474" ? `t474-a92g row ${r.source_row}` : r.source_kind === "pdf_capital_sd" ? `PDF-derived: page ${r.source_row.replace(/^p(\d+)r(\d+)$/, "$1, row $2")} of the checked §254 book, ${r.source_file}` : `workbook row ${r.source_row}`}` +
+    (capitalFillNote(r.row_flag) ? `\n    ${capitalFillNote(r.row_flag)}` : "")
   );
 }
 
@@ -457,6 +473,7 @@ function capitalText(res: CapitalResult, districtGiven: boolean): string {
         ". For one value exactly, use sponsor_exact."
     );
   }
+  if (res.filled.length) L.push("", filledNote(res.filled));
   if (districtGiven)
     L.push(
       "",
@@ -529,6 +546,7 @@ function ombText(res: OmbComparisonResult): string {
           `\n    FY${r.report_year}: Council ${money(r.council_y1)} / OMB ${money(r.omb_y1)} · FY${r.report_year + 1}: Council ${money(r.council_y2)} / OMB ${money(r.omb_y2)} · Council rows ${r.council_rows}`
     ),
     "",
+    ...(res.filled.length ? [filledNote(res.filled), ""] : []),
     ...(res.not_compared.length ? [notComparedText(res), ""] : []),
     OMB_CAVEAT
   );
@@ -1874,6 +1892,7 @@ async function callDataTool(name: string, args: Record<string, unknown> | undefi
           ...excluded.map((y) => `• FY${y.fiscal_year} disclosure is not loaded: ${noteText(y.note)}`),
           ...early.map((y) => `• FY${y.fiscal_year} disclosure is an early snapshot: ${noteText(y.note)}`),
           "• FY2018 capital is PDF-derived: no Council workbook was found and NYC Open Data t474-a92g starts at FY2019, so it is Part I of the checked capital supporting-detail book (§254), whose review is closed (#202). It prints no council district.",
+          `• ${capitalFillsNote()}`,
           "• Nothing before FY2009 (disclosure) or FY2015 (capital). The OMB comparison covers " + yearSpan([...omb].sort((x, y) => x - y)) + ".",
           "• Retired in 2.0.0 and never served: the old PDF parser's output (Schedule C and its appendices, Terms & Conditions, §254 capital, transparency resolutions, and the Legistar crosswalk of those documents). They remain in the source repo for history. The checked tables below replace them, year by year.",
           "",

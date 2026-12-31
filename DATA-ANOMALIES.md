@@ -880,9 +880,10 @@ number here is this repo's arithmetic on those files.
   `OssΘ` or `Oss├⌐`; search by the printed value, or by `budget_line`. Since 2026-10-17 a
   printed value pasted back exactly always finds its rows (`mcp/test/fold-roundtrip.test.js`).
 - **t474-a92g problems.** 5 records broken across 12 rows (§ RECONCILIATION 2): the FY2026 one
-  is proven by the Council's workbook; the FY2020 (2), FY2022 and FY2023 ones are kept with a
-  blank amount and flagged, and their spilled amounts ($170,000, $300,000, $55,000, $150,000
-  on fragments that cannot be tied to a record from the Council's own files) are not counted.
+  is proven by the Council's workbook. BetaNYC filled in the amounts of the FY2020 (2), FY2022 and
+  FY2023 ones ($170,000, $300,000, $55,000, $150,000) on 2026-12-30, from the Council's own §254 book
+  for each year; each row's flag names the book and page (`data/capital/README.md`). Until then
+  they were blank and not counted. The spilled fragments show the same four amounts.
   `council_district` collapsed comma lists into single numbers. FY2019 `title` often names the
   organization. Against the Council's FY2026 workbook, t474's FY2026 differs only by that broken
   record ($2,000,000).
@@ -1288,7 +1289,8 @@ p.19). Two $0 rows (Reso 07 p.27).
 
 Capital: 32 / 32 printed totals tie; Part I equals NYC Open Data `t474-a92g` on all 1,411 of its
 FY2023 amounts, and adds the one t474 lost to a broken record (`E CN136`, $150,000), so t474's
-$879,526,000 becomes the PDF's $879,676,000. t474's FY2023 accents are UTF-8 read as cp437 (74
+$879,526,000 becomes the PDF's $879,676,000 (BetaNYC filled that amount into `data/capital/` from
+this book, 2026-12-30). t474's FY2023 accents are UTF-8 read as cp437 (74
 rows). 15 Part I rows carry `RR` IDs ($22,633,000, no sponsor, 4 on borough `A`). Part II carries
 39 `MA` / `0N` rows ($78,861,000), not Council additions. Against OMB's July 2022 adopted budget,
 129 of 130 lines match; `E D001` differs by $5,400,000. The retired capital CSV drops the comma
@@ -1363,7 +1365,8 @@ p.38).
 
 Capital: 34 / 34 printed totals tie; Part I equals NYC Open Data `t474-a92g` on all 1,490 of its
 FY2022 amounts and adds the one t474 lost to a broken record (`E CN673`, $55,000), so t474's
-$704,440,000 becomes the PDF's $704,495,000; all 149 PDF budget lines equal OMB's July 2021 adopted
+$704,440,000 becomes the PDF's $704,495,000 (BetaNYC filled that amount into `data/capital/` from
+this book, 2026-12-30); all 149 PDF budget lines equal OMB's July 2021 adopted
 release. The PDF prints IDs outside the usual shape (`TANC1`, `KBP01`, `MBP01`), 4 Borough
 President rows in Part II only (one −$72,000), 28 sponsor cells that name a vacant district (`CD
 22`, `CD 48`), a lower-case borough (`P CN039`), and `AMPREY-SAMUEL` for Ampry-Samuel (25 rows).
@@ -1505,7 +1508,8 @@ separator (Reso 05 p.67).
 The book is Part I only (no Part II or III), encrypted with an empty password and rotated. 24 / 24
 printed totals tie (1,663 projects, $701,210,000 FY2020, $5,000,000 FY2021). Part I equals NYC Open
 Data `t474-a92g` on all 1,660 of its amounts and adds the two t474 lost to broken records (`E
-CN817` $170,000, `E CN832` $300,000), so t474's $700,740,000 becomes the PDF's total. Against OMB's
+CN817` $170,000, `E CN832` $300,000), so t474's $700,740,000 becomes the PDF's total (BetaNYC filled
+both amounts into `data/capital/` from this book, 2026-12-30). Against OMB's
 adopted release, 184 / 191 lines match and OMB carries $7,353,000 more on 11 lines. The PDF prints
 three lower-case `r` boroughs, IDs outside the usual shape (`CNA02`, `NC02`, `CN90`, the last
 twice), an all-zero row, and `AMPREY-SAMUEL` (31 rows). The retired capital CSV drops the comma

@@ -14,6 +14,12 @@ All notable changes to `@betanyc/nyc-budget-mcp` are documented here. Format fol
 
 ### Fixed
 
+- **Four Council capital amounts that were blank are filled in by BetaNYC.** The t474-a92g snapshot has these
+  rows broken, with no amount. They are now read from the Council's own §254 books: FY2020 `E CN817` $170,000 and
+  `E CN832` $300,000 (PDF page 39), FY2022 `E CN673` $55,000 (page 34), FY2023 `E CN136` $150,000 (page 11).
+  `search_council_capital`, `compare_capital_to_omb` and `search_capital_plan` say so on the rows and sums that
+  include them, and `list_available_fiscal_years` lists them; `row_flag` is `amount_filled_by_betanyc_fy<year>_sec254_pdf_p<page>`. The first-year totals rise by $470,000, $55,000 and
+  $150,000, and FY2022 `E D001` now matches OMB.
 - **Old PDF tables no longer read as missing data (#355).** Installed tables are not refreshed on their own. With
   the October 2026 tables, asking for FY2027 transparency resolutions said the year "is not in the checked
   tables", and a search with no year left it out without saying so. The four PDF tools now say the tables on
