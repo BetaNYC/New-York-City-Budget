@@ -217,8 +217,8 @@ export function verifyOpenData(db) {
     const n = db.prepare(sql).get().n;
     if (n) problems.push(`open_data_crosswalk: ${n} ${what} rows name no record in the index`);
   };
-  // LEFT JOIN, not NOT EXISTS: SQLite builds its own index for a join, but scanned the whole record
-  // table once per crosswalk row for NOT EXISTS (minutes of every build).
+  // LEFT JOIN, not NOT EXISTS: SQLite builds its own index for a join, but scanned the record
+  // table again for each crosswalk row with NOT EXISTS (minutes of every build).
   orphan(`SELECT COUNT(*) n FROM open_data_crosswalk x LEFT JOIN disclosure d
           ON d.fiscal_year = x.fiscal_year AND d.source_row = CAST(x.record_row AS INTEGER)
           WHERE x.family = 'expense' AND d.rowid IS NULL`, "expense");

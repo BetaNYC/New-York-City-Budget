@@ -8,8 +8,8 @@ All notable changes to `@betanyc/nyc-budget-mcp` are documented here. Format fol
 
 ### Fixed
 
-- Building the index is much faster: about 16 seconds instead of minutes. The last check, that every Open Data
-  match names a record in the index, read a whole table once per match. It now uses a join. The check, the
+- Building the index is much faster: about 16 seconds instead of minutes. One check, that every Open Data
+  match names a record in the index, scanned the record table again for each match. It now uses a join. The check, the
   index's data and every answer are the same.
 
 ## 2.3.1 — 2026-12-31

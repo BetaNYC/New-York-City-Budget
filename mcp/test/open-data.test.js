@@ -83,7 +83,7 @@ test("a reviewed index adds them, and every one names a loaded record", () => {
 test("every expense and capital crosswalk row joins its record", () => {
   // FAILS if a record key stops naming a disclosure or capital_council row.
   withDb(DEFAULT_DB, (db) => {
-    // LEFT JOIN: NOT EXISTS scans the record table once per crosswalk row, minutes in all.
+    // LEFT JOIN: NOT EXISTS scans the record table again for each crosswalk row, minutes in all.
     assert.equal(n(db, `SELECT COUNT(*) n FROM open_data_crosswalk x LEFT JOIN disclosure d
       ON d.fiscal_year = x.fiscal_year AND d.source_row = CAST(x.record_row AS INTEGER)
       WHERE x.family = 'expense' AND d.rowid IS NULL`), 0);

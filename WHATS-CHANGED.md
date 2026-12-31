@@ -10,7 +10,7 @@ To report a bug in this server or ask for a new feature, open an issue at https:
 ## Unreleased: Building the server from its source is faster
 
 - **Tags:** MCP
-- **What changed:** Building the server's data file from the source code took minutes, because its last check was slow. It now takes seconds on a recent computer. The data and the answers are the same.
+- **What changed:** Building the server's data file from the source code took minutes, because one check was slow. It now takes seconds on a recent computer. The data and the answers are the same.
 - **Who it affects:** People who build the server from its source code. If you run it from npm or use mcp.beta.nyc, nothing changes for you.
 - **MCP version:** [nyc-budget-mcp 2.3.2](mcp/CHANGELOG.md)
 - **More detail:** [The issue](https://github.com/BetaNYC/New-York-City-Budget/issues/382)
