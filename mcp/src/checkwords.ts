@@ -14,6 +14,17 @@
  * sentence here.
  */
 
+/**
+ * The sentence for an amount BetaNYC filled into the Council capital list, from the row's row_flag
+ * (code/build_capital_council.py FILL_FLAG); "" for any other flag.
+ */
+export function capitalFillNote(rowFlag: string): string {
+  const m = /^amount_filled_by_betanyc_fy(20\d\d)_sec254_pdf_p(\d+)$/.exec(rowFlag);
+  return m
+    ? `BetaNYC filled in this amount. The copy of this row on NYC Open Data (t474-a92g) that we use is broken and has no amount. It is from the Council's own FY${m[1]} Section 254 capital book, PDF page ${m[2]}.`
+    : "";
+}
+
 /** Check code -> one short plain sentence. */
 export const CHECK_WORDS: Record<string, string> = {
   // ---- Capital book (§254 supporting detail): code/review_capital_sd.py

@@ -219,8 +219,9 @@ One row per (record, fiscal-year amount): a workbook lists the report year and o
 columns and t474 lists out-years as rows; both become one row per amount, with the year it is
 for in `amount_fy`. `fiscal_year` selects the Council's list for that year; totals report the
 list's own year (`amount_fy` = the list's year) and **out-year amounts separately**, never
-added together. Rows with no amount (five t474 records broken across rows, four of them in the
-served years, `split_record_amount_unknown`) are counted and kept out of every total.
+added together. Four t474 rows (FY2020, FY2022, FY2023) are broken and have no amount; BetaNYC filled
+it in from the Council's §254 book for that year, and each row and total says so, with the PDF page. A
+row with no amount to fill (`split_record_amount_unknown`, none today) is kept out of every total.
 
 - **`budget_line`** is exact, in the form agency code, space or `-`, line (`P D018`,
   `PW-DN846`); `PD018` is refused because where the agency code ends cannot be told. It is the

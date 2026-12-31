@@ -1775,7 +1775,7 @@ capital_line,2020|AG DN663,2020,46m8-77gv,2026-10-14,row-cese.dkys_jvtb,context,
 capital_line,2020|AG DN903,2020,46m8-77gv,2026-10-14,row-s5sn.fc4w~bsun,context,adopted release 20190709 (council_vs_omb_by_budget_line.csv),,192000,,20190709
 capital_line,2020|AG DN950,2020,46m8-77gv,2026-10-14,row-xemm~gsrt-jxhz,context,adopted release 20190709 (council_vs_omb_by_budget_line.csv),,52000,,20190709
 capital_line,2020|CS DN312,2020,46m8-77gv,2026-10-14,row-6xad-jw4t~nz8n,context,adopted release 20190709 (council_vs_omb_by_budget_line.csv),,1610000,,20190709
-capital_line,2020|E D001,2020,46m8-77gv,2026-10-14,row-6hwp_mn47.kcwp,context,adopted release 20190709 (council_vs_omb_by_budget_line.csv),"differ: council y1 165365000, omb y1 168335000; council y2 0, omb y2 0",168335000,,20190709
+capital_line,2020|E D001,2020,46m8-77gv,2026-10-14,row-6hwp_mn47.kcwp,context,adopted release 20190709 (council_vs_omb_by_budget_line.csv),"differ: council y1 165835000, omb y1 168335000; council y2 0, omb y2 0",168335000,,20190709
 capital_line,2020|E D4001,2020,46m8-77gv,2026-10-14,row-ev9d.7bfm-fatz,context,adopted release 20190709 (council_vs_omb_by_budget_line.csv),,275000,,20190709
 capital_line,2020|ED D075,2020,46m8-77gv,2026-10-14,row-jnsp~cbi9-b57w,context,adopted release 20190709 (council_vs_omb_by_budget_line.csv),,2450000,,20190709
 capital_line,2020|ED D319,2020,46m8-77gv,2026-10-14,row-vwnr_5xzs.9kpm,context,adopted release 20190709 (council_vs_omb_by_budget_line.csv),,2000000,,20190709
@@ -2130,7 +2130,7 @@ capital_line,2022|AG DN658,2022,46m8-77gv,2026-10-14,row-4vps_zihd-n52j,context,
 capital_line,2022|CO DN220,2022,46m8-77gv,2026-10-14,row-9tg2_spuy_zi9h,context,adopted release 20210716 (council_vs_omb_by_budget_line.csv),,446000,,20210716
 capital_line,2022|CS DN442,2022,46m8-77gv,2026-10-14,row-webu~83k5~a39q,context,adopted release 20210716 (council_vs_omb_by_budget_line.csv),,5000000,,20210716
 capital_line,2022|CS DN799,2022,46m8-77gv,2026-10-14,row-79xz~w9tz_vdxz,context,adopted release 20210716 (council_vs_omb_by_budget_line.csv),,102000,,20210716
-capital_line,2022|E D001,2022,46m8-77gv,2026-10-14,row-w2bd_cvef-kn8p,context,adopted release 20210716 (council_vs_omb_by_budget_line.csv),"differ: council y1 190059000, omb y1 190114000; council y2 8875000, omb y2 8875000",190114000,,20210716
+capital_line,2022|E D001,2022,46m8-77gv,2026-10-14,row-w2bd_cvef-kn8p,context,adopted release 20210716 (council_vs_omb_by_budget_line.csv),,190114000,,20210716
 capital_line,2022|E D4001,2022,46m8-77gv,2026-10-14,row-jfwx_cu5q.sf7w,context,adopted release 20210716 (council_vs_omb_by_budget_line.csv),,295000,,20210716
 capital_line,2022|ED D319,2022,46m8-77gv,2026-10-14,row-wj6p-b3ra-uqme,context,adopted release 20210716 (council_vs_omb_by_budget_line.csv),,1500000,,20210716
 capital_line,2022|ED D408,2022,46m8-77gv,2026-10-14,row-ugbe.kf3g~59y2,context,adopted release 20210716 (council_vs_omb_by_budget_line.csv),,820000,,20210716
@@ -2277,7 +2277,7 @@ capital_line,2023|AG DN282,2023,46m8-77gv,2026-10-14,row-ri3f.3yrt.9tns,context,
 capital_line,2023|AG DN516,2023,46m8-77gv,2026-10-14,row-fafn_3d3b.m4js,context,adopted release 20220715 (council_vs_omb_by_budget_line.csv),,350000,,20220715
 capital_line,2023|CS DN207,2023,46m8-77gv,2026-10-14,row-mae4.48ps_csbu,context,adopted release 20220715 (council_vs_omb_by_budget_line.csv),,680000,,20220715
 capital_line,2023|CS DN799,2023,46m8-77gv,2026-10-14,row-vw68.vcya~dxsi,context,adopted release 20220715 (council_vs_omb_by_budget_line.csv),,437000,,20220715
-capital_line,2023|E D001,2023,46m8-77gv,2026-10-14,row-i2iy-ash8.43tb,context,adopted release 20220715 (council_vs_omb_by_budget_line.csv),"differ: council y1 224296000, omb y1 229846000; council y2 0, omb y2 0",229846000,,20220715
+capital_line,2023|E D001,2023,46m8-77gv,2026-10-14,row-i2iy-ash8.43tb,context,adopted release 20220715 (council_vs_omb_by_budget_line.csv),"differ: council y1 224446000, omb y1 229846000; council y2 0, omb y2 0",229846000,,20220715
 capital_line,2023|ED D075,2023,46m8-77gv,2026-10-14,row-us59_4yt4_n3w5,context,adopted release 20220715 (council_vs_omb_by_budget_line.csv),,11025000,,20220715
 capital_line,2023|ED D319,2023,46m8-77gv,2026-10-14,row-9j5u_243i.5e84,context,adopted release 20220715 (council_vs_omb_by_budget_line.csv),,6000000,,20220715
 capital_line,2023|ED DN03L,2023,46m8-77gv,2026-10-14,row-nzth~jdwz.idba,context,adopted release 20220715 (council_vs_omb_by_budget_line.csv),,106000,,20220715

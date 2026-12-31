@@ -100,6 +100,34 @@ def test_t474_split_records_are_flagged_never_reassembled():
         C.t474_split([_t(award="5", fiscal_year="")])
 
 
+def test_only_the_four_approved_amounts_are_filled(built):
+    """FAILS if one of the four filled amounts, years or PDF pages is wrong, if any other row or column
+    differs from what t474 alone gives, or if a fill is keyed on the ID without the year."""
+    filled = {(r["report_year"], r["project_id"]): r for r in built["council"] if r["row_flag"]}
+    want = {(2020, "E CN817"): ("170000", 39), (2020, "E CN832"): ("300000", 39),
+            (2022, "E CN673"): ("55000", 34), (2023, "E CN136"): ("150000", 11)}
+    assert {k: (r["amount"], int(r["row_flag"].rsplit("_p", 1)[1])) for k, r in filled.items()} == want
+    assert all(r["amount_fy"] == fy and f"_fy{fy}_" in r["row_flag"] for (fy, _), r in filled.items())
+    fills, C.FILLED = C.FILLED, set()
+    try:
+        bare = C.t474_rows(C.read_gz(C.T474))[0]
+    finally:
+        C.FILLED = fills
+    now = C.t474_rows(C.read_gz(C.T474))[0]
+    changed = [(a, b) for a, b in zip(bare, now, strict=True) if a != b]
+    assert len(changed) == 4
+    for a, b in changed:
+        assert a["amount"] == a["amount_fy"] == "" and a["row_flag"] == "split_record_amount_unknown"
+        assert {k for k in a if a[k] != b[k]} == {"amount", "amount_fy", "row_flag"}
+
+
+def test_pdf_fill_stops_when_the_book_has_no_single_row():
+    """FAILS if an ID that is missing, or on another budget line, is filled anyway."""
+    for pid, line in (("E CN99999", "E D001"), ("E CN817", "P D018")):
+        with pytest.raises(ValueError, match="0 rows in the §254 book"):
+            C.pdf_fill(2020, pid, line)
+
+
 def test_reconcile_by_budget_line_uses_the_adopted_release():
     """A7. FAILS if the reconciliation uses a release other than the last one for the year, if
     a line equal in both years is not 'match', if the second year is ignored, or if lines
@@ -184,6 +212,8 @@ def test_corpus_pins(built):
     assert tot[2025] == 775_000_000 and tot[2026] == 779_320_000 and tot[2027] == 853_688_000
     # #202: FY2018 is the closed §254 book's Part I, PDF-derived (its printed ALL line: $575,000,000).
     assert tot[2018] == 575_000_000
+    # The four amounts BetaNYC fills from the Council's books: each year's total is the one its book prints.
+    assert (tot[2020], tot[2022], tot[2023]) == (701_210_000, 704_495_000, 879_676_000)
     assert [h["id"] for h in built["heads"]] == ["E  CN817", "E  CN832", "E  CN673", "E  CN136",
                                                  "P CN1606"]
     assert len(built["tails"]) == 7

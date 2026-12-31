@@ -1187,6 +1187,10 @@ def wb_text(s):
 def awards_for_year():
     with open(AWARDS, newline="", encoding="utf-8") as f:
         rows = [r for r in csv.DictReader(f) if r["report_year"] == str(FY)]
+    for r in rows:
+        # An amount BetaNYC filled from this same book cannot check the book: t474 has none.
+        if r["row_flag"].startswith("amount_filled_by_betanyc"):
+            r.update(amount="", amount_fy="", row_flag="split_record_amount_unknown")
     if CFG.get("workbook_mojibake"):
         for r in rows:
             # FY2019 compares the description too (layout grid); other years never read it.

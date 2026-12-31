@@ -1,3 +1,4 @@
+import { capitalFillNote } from "../../../../mcp/dist/checkwords.js";
 import { useDuckDB, useQueries } from "../duckdb/useDuckDB.js";
 import { PHASES, ensureData } from "../duckdb/store.js";
 import { aboutMb, bytesOf, tablesForView } from "../duckdb/needs.js";
@@ -216,7 +217,9 @@ function Results({ data, state, set, go, pdfYears, extras }) {
                           row.council_district
                         )}
                       </td>
-                      <td className="num">{row.amount === null ? <span className="muted">unknown</span> : money(row.amount)}</td>
+                      <td className="num">{row.amount === null ? <span className="muted">unknown</span> : money(row.amount)}
+                        {capitalFillNote(row.row_flag) ? <div className="tag">filled in by BetaNYC</div> : null}
+                      </td>
                       {pdf ? <PdfCell m={P.pdfMatchFor(pdf, row)} state={state} go={go} /> : null}
                       {extras ? <OdCell xs={od?.get(`${Number(row.report_year)}|${row.source_row}|${row.amount_fy ?? ""}`)} coverage={odCov} fy={row.report_year} /> : null}
                     </tr>

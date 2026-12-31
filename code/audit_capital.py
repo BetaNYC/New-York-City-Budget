@@ -178,12 +178,13 @@ def _t474():
 
 
 @question("K3", "For FY2019-FY2025, does the table hold exactly t474-a92g's rows (count and "
-          "sum per report year and fiscal year), with a blank amount only on the rows that "
-          "have a report year but no award?")
+          "sum per report year and fiscal year), with a blank amount, or one BetaNYC filled in, "
+          "only on the rows that have a report year but no award?")
 def q_t474(ctx):
     """Raw t474-a92g.csv.gz with gzip + csv: rows with a 4-digit `reported` in 2019-2025,
     grouped by (reported, fiscal_year); the table's open_data_t474 rows grouped the same way.
-    Rows with a year and no award must be exactly the table's flagged rows (by :id)."""
+    Rows with a year and no award must be exactly the table's blank or filled rows (by :id); a
+    filled amount is left out of the sums, since t474 has none."""
     raw = ctx.get("t474") or _t474()
     want, got = collections.Counter(), collections.Counter()
     want_s, got_s = collections.defaultdict(Decimal), collections.defaultdict(Decimal)
@@ -197,12 +198,14 @@ def q_t474(ctx):
         k = (int(r["reported"]), 2000 + int(r["fiscal_year"][2:]))
         want[k] += 1
         want_s[k] += Decimal(r["award"])
-    blank_tab = set()
+    blank_tab, filled = set(), 0
     for r in ctx["table"]:
         if r["source_kind"] != "open_data_t474":
             continue
-        if r["amount"] == "":
+        fill = r["row_flag"].startswith("amount_filled_by_betanyc_")
+        if r["amount"] == "" or fill:
             blank_tab.add(r["source_row"])
+            filled += fill
             continue
         k = (int(r["report_year"]), int(r["amount_fy"]))
         got[k] += 1
@@ -210,10 +213,10 @@ def q_t474(ctx):
     bad = [f"{k}: raw {want[k]} rows {want_s[k]} vs table {got[k]} rows {got_s[k]}"
            for k in sorted(set(want) | set(got)) if (want[k], want_s[k]) != (got[k], got_s[k])]
     if blank_raw != blank_tab:
-        bad.append(f"blank-amount rows: raw {sorted(blank_raw)} vs table {sorted(blank_tab)}")
+        bad.append(f"rows with no award: raw {sorted(blank_raw)} vs table {sorted(blank_tab)}")
     return result("finding" if bad else "pass", len(bad), bad,
                   f"{sum(want.values()):,} rows in {len(want)} (year, fiscal year) cells; "
-                  f"{len(blank_raw)} split record(s) with no amount.")
+                  f"{len(blank_raw)} split record(s) with no amount in t474, {filled} filled by BetaNYC.")
 
 
 def _omb():

@@ -73,11 +73,21 @@ lower-case boroughs `k`, `x` (FY2016) and CD `1696` (FY2015, one record), kept a
 - **t474's `council_district` lost its lists.** Open Data typed the column as a number, so a
   comma list such as "22, 25, 29, 30, …" became one integer (`22252930459497004226`). Use
   `sponsor` for t474 years; the workbooks' `council_district` is the published text.
-- **5 t474 records are broken across rows** (12 rows): their first rows are kept with a blank
-  amount, `row_flag = split_record_amount_unknown`; the spilled fragments are listed in
-  RECONCILIATION §2, not used. The FY2026 one (`P CN1606`, $2,000,000) is proven by the
-  Council's FY2026 workbook; the FY2020, FY2022 and FY2023 ones cannot be, so those years'
-  totals omit them.
+- **BetaNYC filled in four amounts that t474 lost.** 5 t474 records are broken across rows (12
+  rows) and have no amount; the spilled fragments are listed in RECONCILIATION §2, not used. The
+  FY2026 one (`P CN1606`, $2,000,000) comes from the Council's FY2026 workbook. For the other four,
+  `code/build_capital_council.py` fills in the amount, and nothing else but its fiscal year, from
+  the Council's own §254 book for that year (decided by Noel Hidalgo, 2026-12-30). Each `row_flag`
+  says so and gives the PDF page:
+
+  | Record | Amount | Council book | PDF page |
+  |---|---:|---|---:|
+  | FY2020 `E CN817` | $170,000 | FY2020 §254 supporting detail (`source/FY20/`) | 39 |
+  | FY2020 `E CN832` | $300,000 | FY2020 §254 supporting detail (`source/FY20/`) | 39 |
+  | FY2022 `E CN673` | $55,000 | FY2022 §254 supporting detail (`source/FY22/`) | 34 |
+  | FY2023 `E CN136` | $150,000 | FY2023 §254 supporting detail (`source/FY23/`) | 11 |
+
+  They add $675,000. Each year's first-year total now equals the one its book prints.
 - **t474's `title` names the organization in many FY2019 rows** and the project from FY2020
   (e.g. FY2019 `VOLUNTEERS OF AMERICA` / description `CLARKE PLACE SENIOR RESIDENCE`).
   Observed, not measured at scale.

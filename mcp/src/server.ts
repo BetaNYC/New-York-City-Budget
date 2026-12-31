@@ -38,6 +38,7 @@ import {
   ZIP_STATUSES,
   OMB_VERDICTS,
   type CapitalResult,
+  type CapitalFill,
   type CapitalRow,
   type CapitalSource,
   type DisclosureResult,
@@ -70,7 +71,7 @@ import {
   type MemberResolution,
   type ServedRow,
 } from "./pdfquery.js";
-import { otherFlagWords, zipCheckNote } from "./checkwords.js";
+import { capitalFillNote, otherFlagWords, zipCheckNote } from "./checkwords.js";
 import { agencyYearsSection, compareAdoptedModifiedText, searchAgencyBudgetText } from "./agency.js";
 import { allPlanReleases, capitalPlanYearsSection, PLAN_FUNDING, searchCapitalPlanText } from "./capitalplan.js";
 import { SHORT_TERM, wholeWordNote, type WordFilter } from "./textmatch.js";
@@ -401,6 +402,20 @@ function capitalSourceLine(s: CapitalSource): string {
   );
 }
 
+/** The amounts in an answer's sums that BetaNYC filled in: which project, how much, which book and page. */
+function filledNote(fills: CapitalFill[]): string {
+  return (
+    `Note: BetaNYC changed ${n(fills.length)} amount(s) counted here. The copy of the Council's list on NYC Open Data (t474-a92g) that we use has broken rows with no amount, so BetaNYC filled them in from the Council's own Section 254 capital books: ` +
+    fills
+      .map((f) => {
+        const [, fy, page] = /_fy(\d+)_sec254_pdf_p(\d+)$/.exec(f.row_flag) ?? [];
+        return `FY${f.report_year} ${f.project_id} (budget line ${f.budget_line_norm}) ${usd(f.amount)}, FY${fy} book, PDF page ${page}`;
+      })
+      .join("; ") +
+    "."
+  );
+}
+
 function capitalRowLine(r: CapitalRow): string {
   const amt =
     r.amount == null
@@ -415,7 +430,8 @@ function capitalRowLine(r: CapitalRow): string {
     (r.borough ? ` · borough ${r.borough}` : "") +
     `\n    title: ${r.title || "(none)"}` +
     (r.description ? `\n    description: ${r.description}` : "") +
-    `\n    ${r.source_kind === "open_data_t474" ? `t474-a92g row ${r.source_row}` : r.source_kind === "pdf_capital_sd" ? `PDF-derived: page ${r.source_row.replace(/^p(\d+)r(\d+)$/, "$1, row $2")} of the checked §254 book, ${r.source_file}` : `workbook row ${r.source_row}`}`
+    `\n    ${r.source_kind === "open_data_t474" ? `t474-a92g row ${r.source_row}` : r.source_kind === "pdf_capital_sd" ? `PDF-derived: page ${r.source_row.replace(/^p(\d+)r(\d+)$/, "$1, row $2")} of the checked §254 book, ${r.source_file}` : `workbook row ${r.source_row}`}` +
+    (capitalFillNote(r.row_flag) ? `\n    ${capitalFillNote(r.row_flag)}` : "")
   );
 }
 
@@ -457,6 +473,7 @@ function capitalText(res: CapitalResult, districtGiven: boolean): string {
         ". For one value exactly, use sponsor_exact."
     );
   }
+  if (res.filled.length) L.push("", filledNote(res.filled));
   if (districtGiven)
     L.push(
       "",
@@ -529,6 +546,7 @@ function ombText(res: OmbComparisonResult): string {
           `\n    FY${r.report_year}: Council ${money(r.council_y1)} / OMB ${money(r.omb_y1)} · FY${r.report_year + 1}: Council ${money(r.council_y2)} / OMB ${money(r.omb_y2)} · Council rows ${r.council_rows}`
     ),
     "",
+    ...(res.filled.length ? [filledNote(res.filled), ""] : []),
     ...(res.not_compared.length ? [notComparedText(res), ""] : []),
     OMB_CAVEAT
   );

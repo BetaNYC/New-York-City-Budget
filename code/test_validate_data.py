@@ -733,10 +733,13 @@ def test_council_capital_rules_issue_89(tmp_path):
     root = tmp_path / "data"
     _cap_file(root, _cap_row() + _cap_row(amt="-2000000") + _cap_row(fy="2028")
               + _cap_row(fy="", amt="", kind="open_data_t474", flag="split_record_amount_unknown")
+              + _cap_row(ry="2020", fy="2020", kind="open_data_t474",
+                         flag="amount_filled_by_betanyc_fy2020_sec254_pdf_p39")
               + _cap_row(line="PW-DN846", norm="PW DN846") + _cap_row(line="", norm=""))
     (r,) = V.validate_tree(str(root))[0]
     assert r.typ == "council_capital" and r.hard == [], r.hard
     for i, row in enumerate([_cap_row(amt=""), _cap_row(flag="split_record_amount_unknown"),
+                             _cap_row(flag="amount_filled_by_betanyc_fy2020_sec254_pdf_p39"),
                              _cap_row(fy="2026"), _cap_row(norm="PD018"),
                              _cap_row(kind="pdf")]):
         root2 = tmp_path / f"bad{i}"

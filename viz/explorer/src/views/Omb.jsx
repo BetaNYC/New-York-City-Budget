@@ -17,7 +17,8 @@ export default function Omb({ state, set, ombYears }) {
       <h2>Council capital vs OMB</h2>
       <p className="lede">
         For each year and budget line, the Council's capital money next to OMB's adopted Capital Budget (NYC Open Data 46m8-77gv; each row names the release
-        used), for that year and the next. The budget line is the only thing the two lists share, so nothing here is matched project by project. Years:{" "}
+        used), for that year and the next. The budget line is the only thing the two lists share, so nothing here is matched project by project. In FY2020, FY2022 and FY2023 the
+        Council's sums on line E D001 include four amounts BetaNYC filled in from the Council's capital books. Years:{" "}
         {ombYears.map((y) => `FY${y}`).join(", ")}.
       </p>
       <form className="filters" onSubmit={(e) => e.preventDefault()}>

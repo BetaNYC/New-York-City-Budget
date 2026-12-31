@@ -152,16 +152,39 @@ test("rows are the highest amounts of all years, ordered before the limit", asyn
   assert.ok(new Set([...text.matchAll(/^FY(\d{4}) list/gm)].map((m) => m[1])).size > 1);
 });
 
-test("a split record shows no amount and stays out of every total", async () => {
-  // FAILS if a split_record_amount_unknown row is given an amount, summed as 0 silently, or hidden.
-  const flagged = CAP.filter((r) => r.report_year === "2020" && r.row_flag === "split_record_amount_unknown");
-  assert.equal(flagged.length, 2, "fixture premise");
-  const { text } = await cap({ fiscal_year: 2020, limit: 500 });
-  assert.ok(text.includes(`Amount unknown (split records; in no total): ${flagged.length} row(s)`));
-  // FY2020 has 1,662 rows: rows without an amount sort after every amount, so none is on this page.
-  assert.equal((text.match(/amount unknown \(split_record_amount_unknown/g) ?? []).length, 0, "no-amount rows sort last");
-  const all = await cap({ fiscal_year: 2020, title: flagged[0].title, limit: 500 });
-  assert.match(all.text, /amount unknown \(split_record_amount_unknown/);
+// The Council's own §254 books, read by eye on 2026-12-30: FY2020 p.39, FY2022 p.34, FY2023 p.11.
+const FILLED = [
+  ["2020", "E CN817", "170000", 39],
+  ["2020", "E CN832", "300000", 39],
+  ["2022", "E CN673", "55000", 34],
+  ["2023", "E CN136", "150000", 11],
+];
+
+test("the four amounts BetaNYC filled in are right, and each answer says who filled them and from which page", async () => {
+  // FAILS if an amount, year or page is wrong, another row is flagged as filled, a row with no amount is
+  // left, or an answer that shows or counts a filled amount does not say BetaNYC filled it in.
+  assert.deepEqual(
+    CAP.filter((r) => r.row_flag !== "").map((r) => [r.report_year, r.project_id, r.amount, r.row_flag]),
+    FILLED.map(([fy, id, amt, p]) => [fy, id, amt, `amount_filled_by_betanyc_fy${fy}_sec254_pdf_p${p}`])
+  );
+  for (const [fy, id, amt, p] of FILLED) {
+    const { text } = await cap({ fiscal_year: Number(fy), project_id: id });
+    assert.deepEqual(shownAmounts(text), [Number(amt)], `FY${fy} ${id}`);
+    assert.match(text, new RegExp(`BetaNYC filled in this amount\\..*FY${fy} Section 254 capital book, PDF page ${p}\\.`));
+    assert.ok(text.includes(`Note: BetaNYC changed 1 amount(s) counted here`), `FY${fy} ${id} total`);
+  }
+  // The same ID in another year is another project: not filled, no note.
+  const other = await cap({ fiscal_year: 2022, project_id: "E CN136" });
+  assert.deepEqual(shownAmounts(other.text), [200000]);
+  assert.doesNotMatch(other.text, /BetaNYC (filled|changed)/);
+  // Not on the page shown, but in the total: the note is still there.
+  assert.ok((await cap({ fiscal_year: 2020, limit: 1 })).text.includes("Note: BetaNYC changed 2 amount(s) counted here"));
+  const line = await omb({ report_year: 2020, budget_line: "E D001" });
+  assert.match(line.text, /Council \$165,835,000 \/ OMB \$168,335,000/);
+  assert.ok(line.text.includes("FY2020 E CN817 (budget line E D001) $170,000, FY2020 book, PDF page 39"));
+  assert.doesNotMatch((await omb({ report_year: 2024 })).text, /BetaNYC changed/);
+  const plan = await call("search_capital_plan", { budget_line: "E D001" });
+  assert.equal((plan.text.match(/BetaNYC filled in this amount/g) ?? []).length, 4);
 });
 
 // ---------------------------------------------------------------- filters

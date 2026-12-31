@@ -1,3 +1,5 @@
+import { capitalFillNote } from "../../../mcp/dist/checkwords.js";
+
 /** Display formatting and the plain-language notes the views attach to flagged values. */
 
 const USD = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -37,4 +39,4 @@ export const flagNotes = (rowFlag, notes) =>
   String(rowFlag || "")
     .split(";")
     .filter(Boolean)
-    .map((f) => ({ flag: f, note: notes[f] ?? "Flag recorded in the data; see DATA-DICTIONARY.md." }));
+    .map((f) => ({ flag: f, note: notes[f] || capitalFillNote(f) || "Flag recorded in the data; see DATA-DICTIONARY.md." }));

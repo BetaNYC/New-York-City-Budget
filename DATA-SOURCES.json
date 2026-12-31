@@ -215,7 +215,7 @@
           "filtered",
           "reshaped"
         ],
-        "detail": "Only report years FY2019–FY2025 are used (FY2026 comes from the Council's workbook, preferred and diffed against this table). Amounts as published, one row per fiscal year; BetaNYC adds a normalized budget line and project ID for matching."
+        "detail": "Only report years FY2019–FY2025 are used (FY2026 comes from the Council's workbook, preferred and diffed against this table). Amounts as published, one row per fiscal year, except four that BetaNYC filled in. Those rows are broken in our copy and have no amount, so BetaNYC took it from the Council's own Section 254 capital books: FY2020 E CN817 ($170,000) and E CN832 ($300,000), PDF page 39; FY2022 E CN673 ($55,000), PDF page 34; FY2023 E CN136 ($150,000), PDF page 11. Each of those rows says so. BetaNYC also adds a normalized budget line and project ID for matching."
       },
       "verify_at": "https://data.cityofnewyork.us/d/t474-a92g",
       "freshness": {

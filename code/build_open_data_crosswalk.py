@@ -379,12 +379,14 @@ def capital_t474(recs, snap):
         if r["source_kind"] == "open_data_t474":
             t = by_id[r["source_row"]]
             used.add(t[":id"])
-            status = "same" if r["amount"] else "differs"
+            status = "same" if t["award"] else "differs"
             out.append(row("capital_award", r["key"], r["fy"], ds, snap, status,
                            "is_portal_row (data/capital loads t474 for this year)",
                            portal_row_id=t[":id"], portal_value=t["award"],
-                           differing_fields="" if r["amount"] else
-                           "record broken across portal rows; amount unknown (RECONCILIATION §2)"))
+                           differing_fields="" if t["award"] else
+                           "record broken across portal rows; "
+                           + ("BetaNYC filled the amount from the Council's §254 book" if r["amount"]
+                              else "amount unknown") + " (RECONCILIATION §2)"))
             continue
         k = (r["fy"], pid(r["project_id"]), norm_text(r["budget_line"]), str(r["amount_fy"]),
              Decimal(P.parse_amount_text(r["amount"])))
