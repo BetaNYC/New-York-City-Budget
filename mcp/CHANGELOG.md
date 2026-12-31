@@ -11,6 +11,14 @@ All notable changes to `@betanyc/nyc-budget-mcp` are documented here. Format fol
 - The ZIP check's sentences moved to `src/checkwords.ts`, so the explorer's award page shows the same
   words as `search_disclosure_awards` (#352). The tool's answers are unchanged.
 
+### Fixed
+
+- **Old PDF tables no longer read as missing data (#355).** An installed download never updates itself. With
+  the October 2026 tables, asking for FY2027 transparency resolutions said the year "is not in the checked
+  tables", and a search with no year left it out without saying so. The four PDF tools now say the tables on
+  the machine are out of date, which years are missing or changed, and the command that updates them.
+  `list_available_fiscal_years` gives the command too.
+
 ## 2.3.0 — 2026-12-29
 
 Moves to BetaNYC's shared module 1.8.0.
