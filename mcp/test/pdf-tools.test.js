@@ -174,8 +174,11 @@ test("tables older than the package say so, name the missing year and give the u
   useDir(OLD);
   try {
     const one = (await call("search_transparency_changes", { fiscal_year: 2027 })).text;
-    assert.match(one, /^FY2027 Transparency resolutions is checked, but it is not in the PDF tables on this machine\. Checked years: FY2018–FY2026\./);
+    assert.match(one, /^FY2027 Transparency resolutions is checked, but it is not in the PDF tables on this machine\. Years on this machine: FY2018–FY2026\./);
     assert.match(one, CMD);
+    // The command must reach the folder this server reads, and the answer must not print its path.
+    assert.match(one, /NYC_BUDGET_DATA_DIR: set it to the same value in that terminal/);
+    assertNoLocalPath(one, OLD, "the update command");
     assert.match((await call("search_transparency_changes", { limit: 1 })).text, /out of date: Transparency resolutions for FY2027 is missing or has changed since\./);
     assert.doesNotMatch((await call("search_terms_conditions", { limit: 1 })).text, /out of date/, "a family the download has in full");
     assert.match((await call("search_schedule_c_awards", { limit: 1 })).text, /out of date: Schedule C for FY2026 is missing or has changed since\./, "fewer rows than the package lists");

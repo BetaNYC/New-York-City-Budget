@@ -607,8 +607,14 @@ interface ListedPdfYear {
 }
 /** The family-years of data/pdf_years.csv when this package was built (meta.pdf_years_listed). */
 const listedPdfYears = (): ListedPdfYear[] => JSON.parse(getMeta("pdf_years_listed") ?? "[]");
-/** #355: an installed download never updates itself, so an answer that needs a newer one says how. */
-const REFRESH_TABLES = "To update them, run once in a terminal: npx @betanyc/nyc-budget-mcp@latest download --pdf-tables";
+/**
+ * #355: installed tables are not refreshed on their own, so an answer that needs newer ones says how.
+ * A terminal does not have the data folder set in the AI app's settings; without it the command
+ * would update the default folder and this server would keep reading the old tables.
+ */
+const refreshTables = () =>
+  "To update them, run once in a terminal: npx @betanyc/nyc-budget-mcp@latest download --pdf-tables" +
+  (process.env.NYC_BUDGET_DATA_DIR?.trim() ? "\nThis server's settings choose the folder with NYC_BUDGET_DATA_DIR: set it to the same value in that terminal first, or the update goes to another folder." : "");
 
 /**
  * The family-years this package lists that installed tables OLDER than the package lack, or hold
@@ -626,7 +632,7 @@ function outdatedPdfYears(t: PdfTables): ListedPdfYear[] {
 function pdfFooter(t: PdfTables, family: string): string {
   const c = linkCommit(t);
   const old = outdatedPdfYears(t).filter((y) => y.family === family).map((y) => y.fiscal_year).sort((a, b) => a - b);
-  const update = old.length ? `The PDF tables on this machine are out of date: ${PDF_FAMILY_LABEL[family]} for ${yearSpan(old)} is missing or has changed since. ${REFRESH_TABLES}\n\n` : "";
+  const update = old.length ? `The PDF tables on this machine are out of date: ${PDF_FAMILY_LABEL[family]} for ${yearSpan(old)} is missing or has changed since. ${refreshTables()}\n\n` : "";
   return `${update}---\nSource: the Council's ${PDF_FAMILY_LABEL[family]} PDFs (source/FYNN/ in ${REPO_URL}), read and checked by BetaNYC (PDF-RECIPE.md; data/fyNN/pdf/ and data/pdf_years.csv). Tables built ${t.meta.built_at} from commit ${c ? c.slice(0, 12) : t.meta.source_commit_scope === "local" ? `${String(t.meta.source_commit).slice(0, 12)}, a local build (not checked against origin/main): no GitHub links` : "(none recorded: no GitHub links)"}. Served by @betanyc/nyc-budget-mcp v${PACKAGE_VERSION}.`;
 }
 
@@ -634,13 +640,13 @@ function pdfFooter(t: PdfTables, family: string): string {
 function pdfYearGuard(t: PdfTables, family: string, fy?: number): { years: number[]; text?: string } {
   const years = familyYears(t.db, family).map((y) => y.fiscal_year);
   if (fy == null || years.includes(fy)) return { years };
-  const why =
-    fy < 2018
+  const old = outdatedPdfYears(t).some((y) => y.family === family && y.fiscal_year === fy);
+  const why = old
+    ? `FY${fy} ${PDF_FAMILY_LABEL[family]} is checked, but it is not in the PDF tables on this machine.`
+    : fy < 2018
       ? `FY${fy} is not available yet: only the old parser read that year's ${PDF_FAMILY_LABEL[family]}, and its output is never served (it lost and merged rows without saying so). The year will be served once it is redone and checked.`
-      : outdatedPdfYears(t).some((y) => y.family === family && y.fiscal_year === fy)
-        ? `FY${fy} ${PDF_FAMILY_LABEL[family]} is checked, but it is not in the PDF tables on this machine.`
-        : `FY${fy} ${PDF_FAMILY_LABEL[family]} is not in the checked tables.`;
-  return { years, text: `${why} Checked years: ${yearSpan(years)}.\n\n${pdfFooter(t, family)}` };
+      : `FY${fy} ${PDF_FAMILY_LABEL[family]} is not in the checked tables.`;
+  return { years, text: `${why} ${old ? "Years on this machine" : "Checked years"}: ${yearSpan(years)}.\n\n${pdfFooter(t, family)}` };
 }
 
 /** Every served row's tail: status, flags, review entries, hidden text, page-image fields, links. */
@@ -997,7 +1003,7 @@ function pdfYearsSection(): string[] {
     L.push(`  FY${fy}: ${fams.join("; ")}`);
   }
   L.push("  FY2008–FY2017: not available yet. Only the old parser read those years, and its output is never served.");
-  if (outdated.size) L.push(`  The PDF tables on this machine are out of date. ${REFRESH_TABLES}`);
+  if (outdated.size) L.push(`  The PDF tables on this machine are out of date. ${refreshTables()}`);
   if (!tables) L.push("", howToAdd());
   return L;
 }
