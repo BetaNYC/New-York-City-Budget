@@ -880,9 +880,10 @@ number here is this repo's arithmetic on those files.
   `OssΘ` or `Oss├⌐`; search by the printed value, or by `budget_line`. Since 2026-10-17 a
   printed value pasted back exactly always finds its rows (`mcp/test/fold-roundtrip.test.js`).
 - **t474-a92g problems.** 5 records broken across 12 rows (§ RECONCILIATION 2): the FY2026 one
-  is proven by the Council's workbook; the FY2020 (2), FY2022 and FY2023 ones are kept with a
-  blank amount and flagged, and their spilled amounts ($170,000, $300,000, $55,000, $150,000
-  on fragments that cannot be tied to a record from the Council's own files) are not counted.
+  is proven by the Council's workbook. BetaNYC filled in the amounts of the FY2020 (2), FY2022 and
+  FY2023 ones ($170,000, $300,000, $55,000, $150,000) on 2026-12-30, from the Council's own §254 book
+  for each year; each row's flag names the book and page (`data/capital/README.md`). Until then
+  they were blank and not counted. The spilled fragments show the same four amounts.
   `council_district` collapsed comma lists into single numbers. FY2019 `title` often names the
   organization. Against the Council's FY2026 workbook, t474's FY2026 differs only by that broken
   record ($2,000,000).

@@ -219,7 +219,7 @@ function Results({ data, state, set, go, pdfYears, extras }) {
                         )}
                       </td>
                       <td className="num">{row.amount === null ? <span className="muted">unknown</span> : money(row.amount)}
-                        {capitalFillNote(row.row_flag) ? <div className="tag">filled in by BetaNYC</div> : null}
+                        {capitalFillNote(row.row_flag) ? <div className="tag">{capitalFillNote(row.row_flag)}</div> : null}
                       </td>
                       {pdf ? <PdfCell m={P.pdfMatchFor(pdf, row)} state={state} go={go} /> : null}
                       {extras ? <OdCell xs={od?.get(`${Number(row.report_year)}|${row.source_row}|${row.amount_fy ?? ""}`)} coverage={odCov} fy={row.report_year} /> : null}
@@ -260,7 +260,7 @@ function PdfCell({ m, state, go }) {
 const CAPITAL_FIELDS = [
   ["report_year", "Report year", "The Council capital list the row comes from."],
   ["amount_fy", "Amount for fiscal year", "The report year, or an out-year."],
-  ["amount", "Amount", "Dollars as printed; negative on some technical adjustments."],
+  ["amount", "Amount", "Dollars as printed; negative on some technical adjustments. If BetaNYC filled it in, a note above says so."],
   ["title", "Title"],
   ["description", "Description"],
   ["sponsor", "Sponsor"],

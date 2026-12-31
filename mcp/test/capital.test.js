@@ -181,7 +181,8 @@ test("the four amounts BetaNYC filled in are right, and each answer says who fil
   // The same ID in another year is another project: not filled, no note.
   const other = await cap({ fiscal_year: 2022, project_id: "E CN136" });
   assert.deepEqual(shownAmounts(other.text), [200000]);
-  assert.doesNotMatch(other.text, /BetaNYC (filled|changed)/);
+  assert.doesNotMatch(other.text, /BetaNYC (filled in this amount|changed)/);
+  assert.doesNotMatch(other.text, /Amounts are as published\./);
   // Not on the page shown, but in the total: the note is still there.
   assert.ok((await cap({ fiscal_year: 2020, limit: 1 })).text.includes("Note: BetaNYC changed 2 amount(s) counted here"));
   const line = await omb({ report_year: 2020, budget_line: "E D001" });

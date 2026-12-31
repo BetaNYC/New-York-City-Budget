@@ -430,7 +430,7 @@ function build() {
       const at = `${capRel} line ${seq + 1}`;
       if (!CAPITAL_SOURCE_KINDS.has(r.source_kind)) throw new Error(`${at}: source_kind ${JSON.stringify(r.source_kind)}`);
       const filled = CAPITAL_FILLED.exec(r.row_flag);
-      if (filled ? filled[1] !== r.report_year || r.amount_fy !== r.report_year : !CAPITAL_ROW_FLAGS.has(r.row_flag)) throw new Error(`${at}: row_flag ${JSON.stringify(r.row_flag)}`);
+      if (filled ? filled[1] !== r.report_year || r.amount_fy !== r.report_year || r.source_kind !== "open_data_t474" : !CAPITAL_ROW_FLAGS.has(r.row_flag)) throw new Error(`${at}: row_flag ${JSON.stringify(r.row_flag)}`);
       if (r.budget_line_norm !== "" && !BUDGET_LINE_NORM.test(r.budget_line_norm)) {
         throw new Error(`${at}: budget_line_norm ${JSON.stringify(r.budget_line_norm)}`);
       }

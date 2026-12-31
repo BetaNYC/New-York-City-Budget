@@ -8,7 +8,8 @@ FY2027 2026-10-12); NYC Open Data pulled 2026-10-14 (t474-a92g rows last updated
 Built by `code/build_capital_council.py` (`--write`, `--check`); audited by
 `code/audit_capital.py` ([`CAPITAL-AUDIT.md`](CAPITAL-AUDIT.md)). One PDF-derived year, labeled:
 **FY2018** comes from Part I of the checked §254 book, whose review is `closed` (#202, below);
-every other year is a structured source. The
+every other year is a structured source, except four amounts BetaNYC filled in from the §254
+books (FY2020, FY2022, FY2023; [below](#known-problems-kept-visible)). The
 older `data/fyNN/capital/` files (under `data/retired/` for the years redone) come from the Section 254 PDFs, are a separate dataset, and are retired in 2.0 (kept for history, not served). This dataset is served by `@betanyc/nyc-budget-mcp` 2.0 (`search_council_capital`, `compare_capital_to_omb`).
 Column definitions: [`DATA-DICTIONARY.md`](../../DATA-DICTIONARY.md) § `data/capital/`.
 
@@ -29,7 +30,7 @@ Column definitions: [`DATA-DICTIONARY.md`](../../DATA-DICTIONARY.md) § `data/ca
 |---|---|---|
 | FY2015, FY2016, FY2017 | Council workbook, Internet Archive capture (`source/wayback-council/`) | The Council's own file. |
 | FY2018 | **PDF-derived**: Part I of the checked §254 supporting-detail book (`source/FY18/FY18-Sec254-Capital-ResoA-M499-Res1534-Res1535.pdf`, `data/fy18/pdf/capital_sd/`), `source_kind = pdf_capital_sd` | No workbook was found, and t474-a92g starts at FY2019. Added 2026-11-13 once the book's review was `closed` (#202; DATA-ANOMALIES §26). The book prints no council district, and its sponsor is upper case, sometimes several names. |
-| FY2019–FY2025 | NYC Open Data `t474-a92g` (published by the Council) | No workbook found for these years. |
+| FY2019–FY2025 | NYC Open Data `t474-a92g` (published by the Council); four amounts filled in by BetaNYC from the §254 books (below) | No workbook found for these years. |
 | FY2026 | Council workbook (RnD site, captured 2025-12-03) | Preferred over t474; the two are diffed (RECONCILIATION §4). |
 | FY2027 | Council workbook (RnD site, 2026-10-12) | t474 has no FY2027 yet. |
 

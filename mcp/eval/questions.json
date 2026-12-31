@@ -39,7 +39,7 @@
       "tool": "compare_capital_to_omb",
       "args": { "report_year": 2023 },
       "contains": ["match (both years equal) 129 · differ 1 · ", "E D001"],
-      "from": "data/capital/council_vs_omb_by_budget_line.csv: report_year 2023 has 129 'match' and 1 'differ' (E D001: Council 224296000, OMB 229846000)",
+      "from": "data/capital/council_vs_omb_by_budget_line.csv: report_year 2023 has 129 'match' and 1 'differ' (E D001: Council 224446000, OMB 229846000)",
       "note": "Check made specific on 2026-11-18 after review of #349: \"differ 1\" alone also matches \"differ 10\"; it now reads the verdict line through the separator. The answer did not change"
     },
     {

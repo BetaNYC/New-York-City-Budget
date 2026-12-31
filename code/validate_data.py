@@ -582,7 +582,8 @@ def _check_capital(res, body, header, idx):
         ry, fy, amt = r[idx["report_year"]], r[idx["amount_fy"]], r[idx["amount"]]
         flag, kind = r[idx["row_flag"]], r[idx["source_kind"]]
         filled = CAPITAL_FILLED.fullmatch(flag)     # filled from that report year's own book
-        flag_ok = flag in CAPITAL_FLAGS | {""} or (filled and filled.group(1) == ry == fy)
+        flag_ok = flag in CAPITAL_FLAGS | {""} or (
+            filled and filled.group(1) == ry == fy and kind == "open_data_t474")
         if not flag_ok or kind not in CAPITAL_SOURCES:
             bad["vocabulary"] += 1
             first.setdefault("vocabulary", ln)

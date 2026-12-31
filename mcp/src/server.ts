@@ -71,7 +71,7 @@ import {
   type MemberResolution,
   type ServedRow,
 } from "./pdfquery.js";
-import { capitalFillNote, capitalFillsNote, otherFlagWords, zipCheckNote } from "./checkwords.js";
+import { CAPITAL_FILLS, capitalFillNote, capitalFillsNote, otherFlagWords, zipCheckNote } from "./checkwords.js";
 import { agencyYearsSection, compareAdoptedModifiedText, searchAgencyBudgetText } from "./agency.js";
 import { allPlanReleases, capitalPlanYearsSection, PLAN_FUNDING, searchCapitalPlanText } from "./capitalplan.js";
 import { SHORT_TERM, wholeWordNote, type WordFilter } from "./textmatch.js";
@@ -375,7 +375,7 @@ function disclosureText(res: DisclosureResult, coverage: string): string {
 
 const CAPITAL_FOOTER = `
 ---
-Source: the NYC Council's capital designations — the Council's own capital workbooks (FY2015–FY2017 and FY2026 from Internet Archive captures, FY2027 downloaded from the Council RnD site) and, for FY2019–FY2025, NYC Open Data t474-a92g, published by the Council — built by BetaNYC (code/build_capital_council.py, data/capital/ in ${REPO_URL}). Amounts are as published. Served by @betanyc/nyc-budget-mcp v${PACKAGE_VERSION}.`.trim();
+Source: the NYC Council's capital designations — the Council's own capital workbooks (FY2015–FY2017 and FY2026 from Internet Archive captures, FY2027 downloaded from the Council RnD site) and, for FY2019–FY2025, NYC Open Data t474-a92g, published by the Council — built by BetaNYC (code/build_capital_council.py, data/capital/ in ${REPO_URL}). Amounts are as published, except ${CAPITAL_FILLS.length} that BetaNYC filled in from the Council's own Section 254 capital books (FY2020, FY2022, FY2023); every answer that counts one says which. Served by @betanyc/nyc-budget-mcp v${PACKAGE_VERSION}.`.trim();
 
 const CAPITAL_CAVEAT =
   "Caveat: FY2018 is PDF-DERIVED: no Council workbook was found and t474-a92g starts at FY2019, so its rows are Part I of the checked capital supporting-detail book (§254), whose review is closed (#202); every FY2018 row says so, prints no council district, and has its sponsor as printed (upper case, sometimes several names). A Council project ID is internal to budget negotiations, unique within one year only, and not an FMS/Checkbook project ID; the only key shared with OMB is the budget line, so any link from a row to a city project or contract would be a match by budget line and title, which this tool does not make, and there is no contract-level data here. sponsor is the surname or body as printed, with no Legistar ID attached (one surname can be different members in different years). The codes borough A, council district 80, ID prefix CC and ID type PN are not in the Council's data dictionary and their meaning is unconfirmed. Sums are this repo's arithmetic, not a Council figure (FY2015 and FY2016 print totals, and the rows equal them).";

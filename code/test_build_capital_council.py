@@ -102,7 +102,7 @@ def test_t474_split_records_are_flagged_never_reassembled():
 
 def test_only_the_four_approved_amounts_are_filled(built):
     """FAILS if one of the four filled amounts, years or PDF pages is wrong, if any other row or column
-    differs from what t474 alone gives, or if a fill is keyed on the ID without the year."""
+    differs from what t474 alone gives."""
     filled = {(r["report_year"], r["project_id"]): r for r in built["council"] if r["row_flag"]}
     want = {(2020, "E CN817"): ("170000", 39), (2020, "E CN832"): ("300000", 39),
             (2022, "E CN673"): ("55000", 34), (2023, "E CN136"): ("150000", 11)}
@@ -119,6 +119,15 @@ def test_only_the_four_approved_amounts_are_filled(built):
     for a, b in changed:
         assert a["amount"] == a["amount_fy"] == "" and a["row_flag"] == "split_record_amount_unknown"
         assert {k for k in a if a[k] != b[k]} == {"amount", "amount_fy", "row_flag"}
+
+
+def test_a_fill_needs_the_year_as_well_as_the_id():
+    """FAILS if a broken row with one of the four IDs, in another year, is filled."""
+    head = {"award": "", "fiscal_year": "", "id": "E  CN817"}
+    (other,), _, _ = C.t474_rows([_t(reported="2022", **head)])
+    assert other["amount"] == "" and other["row_flag"] == "split_record_amount_unknown"
+    (ours,), _, _ = C.t474_rows([_t(reported="2020", **head)])
+    assert ours["amount"] == "170000"
 
 
 def test_pdf_fill_stops_when_the_book_has_no_single_row():

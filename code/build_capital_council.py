@@ -533,6 +533,9 @@ def build():
     t474_all = read_gz(T474)
     trows, heads, tails = t474_rows(t474_all)
     council += trows
+    got = sorted((r["report_year"], r["project_id"]) for r in trows if r["row_flag"].startswith("amount_filled"))
+    if got != sorted(FILLED):      # t474 fixed a row, or two broken rows share an ID: decide again
+        raise ValueError(f"filled {got}, expected exactly one row for each of {sorted(FILLED)}")
     for fy in sorted(PDF_YEARS):
         council += pdf_rows(fy)
     council.sort(key=lambda r: (r["report_year"], r["source_kind"], str(r["source_row"]).zfill(8),

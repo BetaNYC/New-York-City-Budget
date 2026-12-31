@@ -437,7 +437,7 @@ Built by `code/build_capital_council.py`; overview, sources per year and code me
 | Column | Meaning |
 |--------|---------|
 | `report_year` | The Council's capital list the row comes from (the workbook's year, or t474's `Reported`). |
-| `amount_fy` | The fiscal year the amount is for: the report year, or an out-year. Blank only on a `split_record_amount_unknown` row. |
+| `amount_fy` | The fiscal year the amount is for: the report year, or an out-year. Blank only on a `split_record_amount_unknown` row. On 4 rows BetaNYC filled it in: see `row_flag`. |
 | `project_id` | The Council's ID as printed (`E  CN459`, `E CN0001`, `CC0001`): unique within a year only, internal to budget negotiations, **not** an FMS project ID. Blank in FY2015 (none printed). |
 | `borough` | As printed: `K M Q R X`, `C` citywide; `A` and lower-case values are kept, meaning unconfirmed. |
 | `budget_line` | As printed (`P  D018`, `PW-DN846`). Blank in FY2016 (none printed). FY2015's comes from its "Project" column, which holds budget lines. |

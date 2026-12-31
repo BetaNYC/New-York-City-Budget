@@ -66,6 +66,9 @@ def test_k3_catches_a_dropped_t474_row_and_an_unflagged_blank(ctx):
     blank = next(i for i, r in enumerate(t) if r["row_flag"].startswith("amount_filled_by_betanyc_"))
     t2 = copy.deepcopy(t)
     t2[blank]["row_flag"] = ""
+    t4 = copy.deepcopy(t)
+    t4[blank]["amount"] = "999999"      # a wrong filled amount: t474's own fragments say otherwise
+    assert A.q_t474({"table": t4})["count"] == 1
     assert A.q_t474({"table": t2})["count"] >= 1
     t3 = copy.deepcopy(t)
     t3[blank]["source_row"] = "row-not-the-split-record"

@@ -184,12 +184,15 @@ def q_t474(ctx):
     """Raw t474-a92g.csv.gz with gzip + csv: rows with a 4-digit `reported` in 2019-2025,
     grouped by (reported, fiscal_year); the table's open_data_t474 rows grouped the same way.
     Rows with a year and no award must be exactly the table's blank or filled rows (by :id); a
-    filled amount is left out of the sums, since t474 has none."""
+    filled amount is left out of the sums, since t474 has none. Instead the filled (fiscal year,
+    amount) pairs must be exactly those on t474's own spilled fragments, which the build never reads."""
     raw = ctx.get("t474") or _t474()
     want, got = collections.Counter(), collections.Counter()
     want_s, got_s = collections.defaultdict(Decimal), collections.defaultdict(Decimal)
-    blank_raw = set()
+    blank_raw, spilled = set(), collections.Counter()
     for r in raw:
+        if re.fullmatch(r"FY(19|2[0-5])", r["borough"] or "") and re.fullmatch(r"\d+", r["budget_line"] or ""):
+            spilled[(2000 + int(r["borough"][2:]), Decimal(r["budget_line"]))] += 1
         # "FY19" is the same year as "2019" (#362: the 2026-12-15 update).
         if not re.fullmatch(r"(20|FY)(19|2[0-5])", r["reported"]):
             continue
@@ -199,14 +202,15 @@ def q_t474(ctx):
         k = (2000 + int(r["reported"][-2:]), 2000 + int(r["fiscal_year"][2:]))
         want[k] += 1
         want_s[k] += Decimal(r["award"])
-    blank_tab, filled = set(), 0
+    blank_tab, filled = set(), collections.Counter()
     for r in ctx["table"]:
         if r["source_kind"] != "open_data_t474":
             continue
         fill = r["row_flag"].startswith("amount_filled_by_betanyc_")
         if r["amount"] == "" or fill:
             blank_tab.add(r["source_row"])
-            filled += fill
+            if fill:
+                filled[(int(r["amount_fy"] or 0), Decimal(r["amount"] or 0))] += 1
             continue
         k = (int(r["report_year"]), int(r["amount_fy"]))
         got[k] += 1
@@ -215,9 +219,11 @@ def q_t474(ctx):
            for k in sorted(set(want) | set(got)) if (want[k], want_s[k]) != (got[k], got_s[k])]
     if blank_raw != blank_tab:
         bad.append(f"rows with no award: raw {sorted(blank_raw)} vs table {sorted(blank_tab)}")
+    if filled and filled != spilled:
+        bad.append(f"filled amounts {dict(filled)} vs t474's fragments {dict(spilled)}")
     return result("finding" if bad else "pass", len(bad), bad,
                   f"{sum(want.values()):,} rows in {len(want)} (year, fiscal year) cells; "
-                  f"{len(blank_raw)} split record(s) with no amount in t474, {filled} filled by BetaNYC.")
+                  f"{len(blank_raw)} split record(s) with no amount in t474, {sum(filled.values())} filled by BetaNYC.")
 
 
 def _omb():

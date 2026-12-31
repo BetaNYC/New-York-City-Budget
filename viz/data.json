@@ -787,7 +787,7 @@
         }
       ],
       "provenance": [
-        "BetaNYC modified this data: left some records out and reshaped it. This copy should not be considered the official record. Official record: City Council Capital Budget (New York City Council), https://data.cityofnewyork.us/d/t474-a92g",
+        "BetaNYC modified this data: left some records out, joined it with other data, and reshaped it. This copy should not be considered the official record. Official record: City Council Capital Budget (New York City Council), https://data.cityofnewyork.us/d/t474-a92g",
         "BetaNYC pulled every row through NYC Open Data's API on 2026-10-14 and committed the snapshot with its sha256 (source/open-data-t474-a92g/). This server answers from the SQLite index in its npm package, with no network call. The index is built from the copy committed to this repo. How current: the day BetaNYC downloaded the copy, read from the index.",
         "Modified by BetaNYC: Only report years FY2019–FY2025 are used (FY2026 comes from the Council's workbook, preferred and diffed against this table). Amounts as published, one row per fiscal year, except four that BetaNYC filled in. Those rows are broken in our copy and have no amount, so BetaNYC took it from the Council's own Section 254 capital books: FY2020 E CN817 ($170,000) and E CN832 ($300,000), PDF page 39; FY2022 E CN673 ($55,000), PDF page 34; FY2023 E CN136 ($150,000), PDF page 11. Each of those rows says so. BetaNYC also adds a normalized budget line and project ID for matching."
       ],
@@ -813,6 +813,10 @@
         {
           "@type": "Activity",
           "label": "filtered"
+        },
+        {
+          "@type": "Activity",
+          "label": "merged"
         },
         {
           "@type": "Activity",
