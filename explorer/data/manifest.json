@@ -1,0 +1,440 @@
+{
+  "generated_at": "2026-12-31T14:36:35.829Z",
+  "source_repo": "BetaNYC/New-York-City-Budget",
+  "source_commit": "3872ae10596230c17c04993c93094820a5cfcae5",
+  "index_built_at": "2026-12-31T14:36:23.750Z",
+  "index_counts": {
+    "disclosure": 156544,
+    "capital": 18412,
+    "capital_vs_omb": 1425,
+    "member_crosswalk": 1253,
+    "pdf_years": 37,
+    "pdf_capital_sd": 13913,
+    "pdf_capital_sd_orgs": 927,
+    "pdf_capital_sd_totals": 272,
+    "pdf_terms": 458,
+    "pdf_terms_units": 1414,
+    "pdf_terms_fsr": 49,
+    "pdf_schedule_c": 76272,
+    "pdf_schedule_c_subawards": 56,
+    "pdf_schedule_c_categories": 1706,
+    "pdf_schedule_c_initiatives": 1478,
+    "pdf_transparency": 53621,
+    "pdf_transparency_charts": 3489,
+    "pdf_transparency_resolutions": 103,
+    "pdf_capital_sd_series": 9,
+    "pdf_sc_disclosure": 107218,
+    "pdf_review": 1714,
+    "pdf_review_suggestions": 1714,
+    "pdf_council_questions": 11,
+    "open_data_crosswalk": 145385,
+    "open_data_rules": 990,
+    "open_data_coverage": 89,
+    "open_data_datasets": 8,
+    "agency_budget": 7611,
+    "capital_plan": 60738,
+    "cpdb_projects": 12929,
+    "cpdb_commitments": 41277,
+    "cpdb_codes": 41
+  },
+  "index": "viz/explorer/.cache/budget-public.db",
+  "include_reviewed": true,
+  "build": "public",
+  "review_screen": false,
+  "withheld": [
+    "pdf_review_suggestions"
+  ],
+  "dropped_columns": {
+    "pdf_review": [
+      "check_id",
+      "severity",
+      "dollars",
+      "expected",
+      "observed",
+      "detail"
+    ]
+  },
+  "pdf_families": {
+    "capital_sd": {
+      "label": "Capital §254 supporting detail",
+      "main": "pdf_capital_sd",
+      "tables": [
+        "pdf_capital_sd",
+        "pdf_capital_sd_orgs",
+        "pdf_capital_sd_totals"
+      ],
+      "decisions": {
+        "2018": "research/2026-10-22-fy18-capital-terms-review/data/fy18_capital_sd_review_decisions.csv",
+        "2019": "research/2026-10-22-fy19-capital-terms-review/data/fy19_capital_sd_review_decisions.csv",
+        "2020": "research/2026-10-21-fy20-capital-terms-review/data/fy20_capital_sd_review_decisions.csv",
+        "2022": "research/2026-10-21-fy22-capital-terms-review/data/fy22_capital_sd_review_decisions.csv",
+        "2023": "research/2026-10-21-fy23-capital-terms-review/data/fy23_capital_sd_review_decisions.csv",
+        "2024": "research/2026-10-21-fy24-capital-terms-review/data/fy24_capital_sd_review_decisions.csv",
+        "2025": "research/2026-10-21-fy25-capital-terms-review/data/fy25_capital_sd_review_decisions.csv",
+        "2026": "research/2026-10-21-fy26-capital-terms-review/data/fy26_capital_sd_review_decisions.csv",
+        "2027": "research/2026-10-20-fy27-capital-terms-review/data/fy27_capital_sd_review_decisions.csv"
+      }
+    },
+    "terms": {
+      "label": "Terms and Conditions",
+      "main": "pdf_terms",
+      "tables": [
+        "pdf_terms",
+        "pdf_terms_units",
+        "pdf_terms_fsr"
+      ],
+      "decisions": {
+        "2018": "research/2026-10-22-fy18-capital-terms-review/data/fy18_terms_review_decisions.csv",
+        "2021": "research/2026-10-21-fy21-capital-terms-review/data/fy21_terms_review_decisions.csv",
+        "2022": "research/2026-10-21-fy22-capital-terms-review/data/fy22_terms_review_decisions.csv",
+        "2023": "research/2026-10-21-fy23-capital-terms-review/data/fy23_terms_review_decisions.csv",
+        "2024": "research/2026-10-21-fy24-capital-terms-review/data/fy24_terms_review_decisions.csv",
+        "2025": "research/2026-10-21-fy25-capital-terms-review/data/fy25_terms_review_decisions.csv",
+        "2026": "research/2026-10-21-fy26-capital-terms-review/data/fy26_terms_review_decisions.csv",
+        "2027": "research/2026-10-20-fy27-capital-terms-review/data/fy27_terms_review_decisions.csv"
+      }
+    },
+    "schedule_c": {
+      "label": "Schedule C",
+      "main": "pdf_schedule_c",
+      "tables": [
+        "pdf_schedule_c",
+        "pdf_schedule_c_subawards",
+        "pdf_schedule_c_categories",
+        "pdf_schedule_c_initiatives"
+      ],
+      "decisions": {
+        "2018": "research/2026-10-22-fy18-schedule-c-review/data/fy18_sc_review_decisions.csv",
+        "2019": "research/2026-10-22-fy19-schedule-c-review/data/fy19_sc_review_decisions.csv",
+        "2020": "research/2026-10-22-fy20-schedule-c-review/data/fy20_sc_review_decisions.csv",
+        "2021": "research/2026-10-22-fy21-schedule-c-review/data/fy21_sc_review_decisions.csv",
+        "2022": "research/2026-10-21-fy22-schedule-c-review/data/fy22_sc_review_decisions.csv",
+        "2023": "research/2026-10-21-fy23-schedule-c-review/data/fy23_sc_review_decisions.csv",
+        "2024": "research/2026-10-21-fy24-schedule-c-review/data/fy24_sc_review_decisions.csv",
+        "2025": "research/2026-10-21-fy25-schedule-c-review/data/fy25_sc_review_decisions.csv",
+        "2026": "research/2026-10-21-fy26-schedule-c-review/data/fy26_sc_review_decisions.csv",
+        "2027": "research/2026-10-20-fy27-schedule-c-review/data/fy27_sc_review_decisions.csv"
+      }
+    },
+    "transparency": {
+      "label": "Transparency resolutions",
+      "main": "pdf_transparency",
+      "tables": [
+        "pdf_transparency",
+        "pdf_transparency_charts",
+        "pdf_transparency_resolutions"
+      ],
+      "decisions": {
+        "2018": "research/2026-10-22-fy18-transparency-review/data/fy18_tr_review_decisions.csv",
+        "2019": "research/2026-10-22-fy19-transparency-review/data/fy19_tr_review_decisions.csv",
+        "2020": "research/2026-10-21-fy20-transparency-review/data/fy20_tr_review_decisions.csv",
+        "2021": "research/2026-10-21-fy21-transparency-review/data/fy21_tr_review_decisions.csv",
+        "2022": "research/2026-10-21-fy22-transparency-review/data/fy22_tr_review_decisions.csv",
+        "2023": "research/2026-10-21-fy23-transparency-review/data/fy23_tr_review_decisions.csv",
+        "2024": "research/2026-10-21-fy24-transparency-review/data/fy24_tr_review_decisions.csv",
+        "2025": "research/2026-10-21-fy25-transparency-review/data/fy25_tr_review_decisions.csv",
+        "2026": "research/2026-10-21-fy26-transparency-review/data/fy26_tr_review_decisions.csv",
+        "2027": "research/2026-11-12-fy27-transparency-review/data/fy27_tr_review_decisions.csv"
+      }
+    }
+  },
+  "capital": {
+    "first": 2015,
+    "last": 2027,
+    "gaps": []
+  },
+  "files": {
+    "disclosure.parquet": {
+      "rows": 156544,
+      "bytes": 2856398,
+      "sha256": "237239692690aa3cd04346a05fd727b62c7702ba22dfe2526285512fb9e59763"
+    },
+    "disclosure_years.parquet": {
+      "rows": 19,
+      "bytes": 5538,
+      "sha256": "0a4308c4b1ee61f2c673aa2d781069dab65fe1745f31d36baac7688a6323e1a5"
+    },
+    "capital_council.parquet": {
+      "rows": 18412,
+      "bytes": 800752,
+      "sha256": "29a8b58a69a3c49725eeb15da15368d0a908c10835f557095b762602e8f62292"
+    },
+    "capital_sources.parquet": {
+      "rows": 13,
+      "bytes": 3314,
+      "sha256": "9f12451a8d94c065025fb98866d6a2262321fe906adbe201f6a9b05c6037b691"
+    },
+    "capital_vs_omb.parquet": {
+      "rows": 1425,
+      "bytes": 14537,
+      "sha256": "d28b4ea3289cd861a0ab420bd6b53343235ecf14b0a51cc396f4548a5aef89e9"
+    },
+    "meta.parquet": {
+      "rows": 12,
+      "bytes": 4322,
+      "sha256": "445685a194bbb53206b64cc3f1bf82675599f32ceb8a91d898fb272c98e6af02"
+    },
+    "pdf_years.parquet": {
+      "rows": 37,
+      "bytes": 8343,
+      "sha256": "61f019744ca1dfaa8c222dd808afc12d0e56f05132efece8e4951096babc774f"
+    },
+    "pdf_capital_sd.parquet": {
+      "rows": 13913,
+      "bytes": 589335,
+      "sha256": "56e78b337a0c519ef555699b11becb795b094eb09dbaf32f77acdc49e5e8b07a"
+    },
+    "pdf_capital_sd_orgs.parquet": {
+      "rows": 927,
+      "bytes": 28112,
+      "sha256": "0aad0ed833e30015e37348ba32087c15d020b283b0f70ca8489d9c3adbd21d78"
+    },
+    "pdf_capital_sd_totals.parquet": {
+      "rows": 272,
+      "bytes": 14741,
+      "sha256": "3473b4a389bdb7d3c5d5271d03647321986e64b14df78915fb8e45dd62cfdbd0"
+    },
+    "pdf_terms.parquet": {
+      "rows": 458,
+      "bytes": 126923,
+      "sha256": "fac67e55d6083b2787512f999f7439e4d51fd39386d511d189021a143ccb9c80"
+    },
+    "pdf_terms_units.parquet": {
+      "rows": 1414,
+      "bytes": 16813,
+      "sha256": "447ebe1c092be42ae401044a5df513be43fc22860b7c9c34deaae754fbbc7a8b"
+    },
+    "pdf_terms_fsr.parquet": {
+      "rows": 49,
+      "bytes": 5964,
+      "sha256": "77e1754584a4ecb6f9fb63bcee3014417dc8286dad3e41dedff96659d8fd1ffa"
+    },
+    "pdf_schedule_c.parquet": {
+      "rows": 76272,
+      "bytes": 4337370,
+      "sha256": "e551a9369c5436047ae130031c2a028087a15a912117db260ef56f0d4fb38938"
+    },
+    "pdf_schedule_c_subawards.parquet": {
+      "rows": 56,
+      "bytes": 8963,
+      "sha256": "3517c04270ec38f0839eef10e250b2e66d2857be93fae536828d30bc30c509fe"
+    },
+    "pdf_schedule_c_categories.parquet": {
+      "rows": 1706,
+      "bytes": 35090,
+      "sha256": "55ce328f3f13de2a8daac187f8237edb5405608e669593dfae35c601fee6a823"
+    },
+    "pdf_schedule_c_initiatives.parquet": {
+      "rows": 1478,
+      "bytes": 56907,
+      "sha256": "57caacad50dd94ca7e9b8b7d8cc09e2816fcee258b7ed24ea59c637d47a68618"
+    },
+    "pdf_transparency.parquet": {
+      "rows": 53621,
+      "bytes": 1916265,
+      "sha256": "4ac435377770e30fcf66669f70ae7248a7f916be52d9ec231c07ab58398fcbb0"
+    },
+    "pdf_transparency_charts.parquet": {
+      "rows": 3489,
+      "bytes": 59756,
+      "sha256": "07f890d97e4e3d8f240a7732c0c708f0f449276d258cd9a3065c36c0c4cd5120"
+    },
+    "pdf_transparency_resolutions.parquet": {
+      "rows": 103,
+      "bytes": 16306,
+      "sha256": "91eb5a9c9d199577d4089bf6381eb8ff6ebd4affae733b5425a7d629757d9289"
+    },
+    "pdf_capital_sd_series.parquet": {
+      "rows": 9,
+      "bytes": 987,
+      "sha256": "079b4d75ab152df680e3e233a5c6377c9431fcb52e3d05c9416540828f74be27"
+    },
+    "pdf_sc_disclosure.parquet": {
+      "rows": 107218,
+      "bytes": 880934,
+      "sha256": "415f64efc7d53541a15af1902320f0b71ff29c3454d841e83cbc509e883f5a6c"
+    },
+    "pdf_review.parquet": {
+      "rows": 1714,
+      "bytes": 67758,
+      "sha256": "890ab3b53213b66f8929a13a7814d1e0aa886638d28a6cedab5fbd441eb46fd9"
+    },
+    "pdf_council_questions.parquet": {
+      "rows": 11,
+      "bytes": 1958,
+      "sha256": "ad098f986e33e345d8252ccece25ca3fdaa55f148b1735316f1e448f797fe79d"
+    },
+    "open_data_crosswalk.parquet": {
+      "rows": 145385,
+      "bytes": 1515857,
+      "sha256": "3af60d617d2f47eb3af45916f651859f0eb96c584aeca5c5ddda4b2aa00d7b18"
+    },
+    "open_data_rules.parquet": {
+      "rows": 990,
+      "bytes": 6370,
+      "sha256": "9c0b76f09b4d1ecb060ee452c6919cfd77aba0e327d8c1363d3d12f6ac502799"
+    },
+    "open_data_coverage.parquet": {
+      "rows": 89,
+      "bytes": 5172,
+      "sha256": "805322f3f126d69b19f4c315ab554151f9257f357c3dcc232797dff1345d1b03"
+    },
+    "open_data_datasets.parquet": {
+      "rows": 8,
+      "bytes": 2047,
+      "sha256": "2fb53b94359d820195fe1fa28d9f676ca2fe3ab5422711974a25928dcea54421"
+    },
+    "agency_budget.parquet": {
+      "rows": 7611,
+      "bytes": 67151,
+      "sha256": "4a047f22b4930b1242bd449c434239ebcf278f9d25229cfaf554e4402c79bf4a"
+    }
+  },
+  "agency_json": {
+    "files": 147,
+    "bytes": 2106537,
+    "sha256": "2d6d77dd8cd86de205917bc6cadfe963f0dd2a0ed27174de1a24ea9c75a294e4"
+  },
+  "council_json": {
+    "files": {
+      "council/awards/fy2009.json": {
+        "bytes": 924399,
+        "sha256": "ceff7eea765f07a25331095e3277ba5cc5c1dc9cd4c40ede64791f4448212c4f"
+      },
+      "council/awards/fy2011.json": {
+        "bytes": 889616,
+        "sha256": "bf2fc7647f389eaad870809ee2ec90b841c6f9be0fb5c50f87855818eacaf5d7"
+      },
+      "council/awards/fy2012.json": {
+        "bytes": 925973,
+        "sha256": "2111e06d166dcf52c0e2233621b4f95cd531facf44dc4ba1d18948d5b580ef1e"
+      },
+      "council/awards/fy2013.json": {
+        "bytes": 786794,
+        "sha256": "a019fbf17e93344bda7b01a2265205f1e39a1c83fa9e03df0669ebf7b0cc963e"
+      },
+      "council/awards/fy2014.json": {
+        "bytes": 1029102,
+        "sha256": "8efe010edc8a545fe6d48ea0d5bc79796fdd4b5eac6a97c1b376809cc526e84c"
+      },
+      "council/awards/fy2015.json": {
+        "bytes": 1030524,
+        "sha256": "d33d04f4e617c17e0a7ce5d9dfc6248ff34ea46f32270f28f1063b6d2efc30cb"
+      },
+      "council/awards/fy2016.json": {
+        "bytes": 1214185,
+        "sha256": "426cd91f5a78ad0ca900fa479029b4f5fbf1ab8baac3fbeb38db098503ed1be4"
+      },
+      "council/awards/fy2017.json": {
+        "bytes": 1386661,
+        "sha256": "d4be672df5e4ce9c10a5af1629dfd5ff84131bad551f2b3316e88a403a841e73"
+      },
+      "council/awards/fy2018.json": {
+        "bytes": 1303278,
+        "sha256": "dc2cfa0a5d100867f00d782b3124e8658cc98b8fec202d8037504e96b861026b"
+      },
+      "council/awards/fy2019.json": {
+        "bytes": 1186362,
+        "sha256": "5035aa733eff92b50168471f061c687d7cac9ec7e4ad0783b116a5ecc537c86d"
+      },
+      "council/awards/fy2020.json": {
+        "bytes": 1302769,
+        "sha256": "84900d46b72c74b8b61d7dabbdb3e2f070a3d0d8cf2db84a1fc42ae9b6321bcc"
+      },
+      "council/awards/fy2021.json": {
+        "bytes": 1143352,
+        "sha256": "74a186e6a890b58a3bf29816b0971fd5d97a6566fc94959e49da506bc331c49d"
+      },
+      "council/awards/fy2022.json": {
+        "bytes": 1326389,
+        "sha256": "78ba709360eccf22b7219f596d0cebb6bf57bae913a8e2ae279eec6068b9b5f0"
+      },
+      "council/awards/fy2023.json": {
+        "bytes": 1339278,
+        "sha256": "8d5aea0b4f4cff2dcfe7262f2ef8a1f77ca08219efa2fc22d2532b7e28102cfb"
+      },
+      "council/awards/fy2024.json": {
+        "bytes": 1469631,
+        "sha256": "6618e83f19612e27da1b5c869a7add6a117556098744be63daa8ee69a73fcfc7"
+      },
+      "council/awards/fy2025.json": {
+        "bytes": 1539049,
+        "sha256": "98a9a455a9aa8a8058b7bc8333523afab7bd40bf734fa79b7251c0f74fa78078"
+      },
+      "council/awards/fy2026.json": {
+        "bytes": 1627790,
+        "sha256": "4c170bf3a269675696e893c9df13a1cca8100b024923a9e2e63fddb66048ee4c"
+      },
+      "council/awards/fy2027.json": {
+        "bytes": 1473367,
+        "sha256": "c3a623f858fb58ef53255847691a8e904842e1c0bcce92febf081ae25b8a3861"
+      },
+      "council/awards/index.json": {
+        "bytes": 18160,
+        "sha256": "2834b8d6321c865369032bf5f6ce7720bcac5094749ce5dc47236aa55eb40851"
+      },
+      "council/capital/fy2015.json": {
+        "bytes": 187634,
+        "sha256": "0927033d9ce321db37f363ff17e624fe2e8b58de081132d7221f0ce60afd85a6"
+      },
+      "council/capital/fy2016.json": {
+        "bytes": 213499,
+        "sha256": "c88ba7a6d54de940c8d0a8063fd7a91f1367a1a6774fe1e714fc0b6779bcf614"
+      },
+      "council/capital/fy2017.json": {
+        "bytes": 244102,
+        "sha256": "e278164fc4d744f34e03367f5b62d0d8682db4861f814e626dbc121813ba2429"
+      },
+      "council/capital/fy2018.json": {
+        "bytes": 166252,
+        "sha256": "5d5f41804713ab86577edc3dae0f07e49cc38bdc308c13a1ea0945e43e531ed7"
+      },
+      "council/capital/fy2019.json": {
+        "bytes": 287326,
+        "sha256": "568fdccb83c5c6a99cd36a52899217db15ec44d49b990ca1ab09fb9ae59e12d4"
+      },
+      "council/capital/fy2020.json": {
+        "bytes": 304550,
+        "sha256": "11656a25e33efce2e430f435840a75f12206d61cce02b4276ff46891a30cd89f"
+      },
+      "council/capital/fy2021.json": {
+        "bytes": 275238,
+        "sha256": "44e226fe5a4993d5a5902ef02ebc2523828c22e7006a969f06de5c7f816cbfa1"
+      },
+      "council/capital/fy2022.json": {
+        "bytes": 267530,
+        "sha256": "6f24dc9d701f18342fbcdc5549e7f478be2a0bc1e2a3261e618c799a1d553b3d"
+      },
+      "council/capital/fy2023.json": {
+        "bytes": 264173,
+        "sha256": "a1249f442a60d5896f3ad35bd20aab4c8b80b40950b50aeb3513c8bf73ac0411"
+      },
+      "council/capital/fy2024.json": {
+        "bytes": 218074,
+        "sha256": "1ac0d729f427a227bdd8aa0877f44ec88d6b608889780811bf22a1b3965f19aa"
+      },
+      "council/capital/fy2025.json": {
+        "bytes": 234975,
+        "sha256": "636aa68d28f35a5c7328160e688afd6a44c0bf0879f02303f06b4f6b382f3e0e"
+      },
+      "council/capital/fy2026.json": {
+        "bytes": 207827,
+        "sha256": "3a2af85cea81565be2027ac0d1c277ed2874578f5383b6679731429f9688ec95"
+      },
+      "council/capital/fy2027.json": {
+        "bytes": 197158,
+        "sha256": "a650ed4ae44983ab784b68efc6b89b7c807f7164e9813e28bfb6bd24f6cbdeb2"
+      },
+      "council/omb.json": {
+        "bytes": 57624,
+        "sha256": "2b75d482298eaf4ee928983e5958d46f4831220aaff67979fcc3e95c4c4e2a9b"
+      },
+      "council/years.json": {
+        "bytes": 48732,
+        "sha256": "f726ef8ce3b28bb29fd8d2ddeb092c21fa6f444a9ecf75418a79b42205a3ce15"
+      }
+    },
+    "bytes": 25091373,
+    "sha256": "1c6611fbe42d3a6421f735b18d2cd202e4dcbf93ea04c6b961f8b85a9ed71ffd"
+  }
+}
