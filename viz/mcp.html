@@ -149,14 +149,14 @@
 
       <h2 id="setup">Set it up</h2>
       <p>You need Node 22 or newer. Add this to your MCP client's settings (Claude Desktop, Claude Code, and others), then restart the client:</p>
-<pre><code>"mcpServers": {
+<pre tabindex="0" role="region" aria-label="Settings for your MCP client"><code>"mcpServers": {
   "nyc-budget": {
     "command": "npx",
     "args": ["-y", "@betanyc/nyc-budget-mcp@2"]
   }
 }</code></pre>
       <p>Four of the tools answer from the tables we read from the Council's budget PDFs. Those tables are a separate, one-time download (about 17 MB). Run this once in a terminal:</p>
-<pre><code>npx @betanyc/nyc-budget-mcp download --pdf-tables</code></pre>
+<pre tabindex="0" role="region" aria-label="Command to download the PDF tables"><code>npx @betanyc/nyc-budget-mcp download --pdf-tables</code></pre>
       <p>Until then, those four tools reply with that command instead of data. The <a href="https://github.com/BetaNYC/New-York-City-Budget/blob/main/mcp/README.md">README</a> has the full setup and every option, and the <a href="https://github.com/BetaNYC/New-York-City-Budget/blob/main/mcp/CHANGELOG.md">changelog</a> lists what changed in each version.</p>
 
       <h2 id="tools">What it can answer</h2>
