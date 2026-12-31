@@ -4,6 +4,14 @@ All notable changes to `@betanyc/nyc-budget-mcp` are documented here. Format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.3.2 — Unreleased
+
+### Fixed
+
+- Building the index is much faster: about 16 seconds instead of minutes. One check, that every Open Data
+  match names a record in the index, scanned the record table again for each match. It now uses a join. The check, the
+  index's data and every answer are the same.
+
 ## 2.3.1 — 2026-12-31
 
 ### Changed

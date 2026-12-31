@@ -11,7 +11,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import Database from "better-sqlite3";
 import { parse } from "csv-parse/sync";
 
-import { OPEN_DATA_FAMILIES, OPEN_DATA_TABLES } from "../scripts/open-data.mjs";
+import { OPEN_DATA_FAMILIES, OPEN_DATA_TABLES, verifyOpenData } from "../scripts/open-data.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MCP = join(HERE, "..");
@@ -83,12 +83,33 @@ test("a reviewed index adds them, and every one names a loaded record", () => {
 test("every expense and capital crosswalk row joins its record", () => {
   // FAILS if a record key stops naming a disclosure or capital_council row.
   withDb(DEFAULT_DB, (db) => {
-    assert.equal(n(db, `SELECT COUNT(*) n FROM open_data_crosswalk x WHERE family = 'expense' AND NOT EXISTS
-      (SELECT 1 FROM disclosure d WHERE d.fiscal_year = x.fiscal_year AND d.source_row = CAST(x.record_row AS INTEGER))`), 0);
-    assert.equal(n(db, `SELECT COUNT(*) n FROM open_data_crosswalk x WHERE family = 'capital_award' AND NOT EXISTS
-      (SELECT 1 FROM capital_council c WHERE c.report_year = x.fiscal_year AND c.source_row = x.record_row
-         AND (c.amount_fy = x.record_amount_fy OR (c.amount_fy IS NULL AND x.record_amount_fy IS NULL)))`), 0);
+    // LEFT JOIN: NOT EXISTS scans the record table again for each crosswalk row, minutes in all.
+    assert.equal(n(db, `SELECT COUNT(*) n FROM open_data_crosswalk x LEFT JOIN disclosure d
+      ON d.fiscal_year = x.fiscal_year AND d.source_row = CAST(x.record_row AS INTEGER)
+      WHERE x.family = 'expense' AND d.rowid IS NULL`), 0);
+    assert.equal(n(db, `SELECT COUNT(*) n FROM open_data_crosswalk x LEFT JOIN capital_council c
+      ON c.report_year = x.fiscal_year AND c.source_row = x.record_row AND c.amount_fy IS x.record_amount_fy
+      WHERE x.family = 'capital_award' AND c.rowid IS NULL`), 0);
   });
+});
+
+test("the build check finds a crosswalk row of each kind whose record is missing", () => {
+  const path = join(TMP, "orphans.db");
+  cpSync(REVIEWED_DB, path);
+  const db = new Database(path);
+  try {
+    assert.deepEqual(verifyOpenData(db), []);
+    const kinds = { expense: "family = 'expense'", "capital award": "family = 'capital_award' AND record_pdf = 0",
+      "PDF capital": "family = 'capital_award' AND record_pdf = 1", "T&C": "family = 'terms_unit'" };
+    for (const [what, w] of Object.entries(kinds)) {
+      const { changes } = db.prepare(`UPDATE open_data_crosswalk SET record_row = '99999999'
+        WHERE rowid = (SELECT rowid FROM open_data_crosswalk WHERE ${w} LIMIT 1)`).run();
+      assert.equal(changes, 1, `no ${what} row to break`);
+      assert.ok(verifyOpenData(db).includes(`open_data_crosswalk: 1 ${what} rows name no record in the index`), what);
+    }
+  } finally {
+    db.close();
+  }
 });
 
 test("the vocabularies hold, and a same row names exactly one portal row", () => {

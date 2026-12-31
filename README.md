@@ -502,6 +502,8 @@ New-York-City-Budget/
 - **2.3.1 (2026-12-31, tagged by a maintainer):** the explorer's award page says what the ZIP check tested, in the
   MCP's words ([#352](https://github.com/BetaNYC/New-York-City-Budget/issues/352)), and the MCP says when a
   PDF tables download is out of date ([#355](https://github.com/BetaNYC/New-York-City-Budget/issues/355)).
+- **2.3.2 (2026-12-31, tagged by a maintainer):** building the index from the source is faster
+  ([#382](https://github.com/BetaNYC/New-York-City-Budget/issues/382)); no answer changed.
 
 More: [`mcp/CHANGELOG.md`](mcp/CHANGELOG.md), [`data/retired/README.md`](data/retired/README.md),
 [`code/PARSING.md`](code/PARSING.md) (how each old file was made), and
