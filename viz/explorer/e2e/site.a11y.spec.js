@@ -48,4 +48,15 @@ describe(`Every page and view: WCAG 2.2 AA${PENDING ? ` (${PENDING})` : ""}`, ()
       }
     });
   }
+
+  for (const [name, path] of Object.entries(STATIC_PAGES)) {
+    test(`a keyboard can reach whatever scrolls sideways at 360 px: ${name}`, async ({ page }) => {
+      // FAILS if a box that scrolls only on a narrow phone (a code block, a table) can't take
+      // focus (#356). The phone project is 412 px wide, where mcp.html's code blocks still fit.
+      await page.setViewportSize({ width: 360, height: 740 });
+      await open(page, path);
+      const results = await new AxeBuilder({ page }).withRules(["scrollable-region-focusable"]).analyze();
+      expect(report(results.violations)).toEqual([]);
+    });
+  }
 });
