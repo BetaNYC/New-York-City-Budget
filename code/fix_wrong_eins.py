@@ -79,7 +79,7 @@ def load_year(fy):
                     d = dict(zip(hdr, vals))
                     ein = re.sub(r"\D", "", pick(d, ("tax id", "ein")) or "")
                     nm = pick(d, ("legal name",))
-                    fce = re.sub(r"\D", "", pick(d, ("fc ein",)) or "")
+                    fce = re.sub(r"\D", "", pick(d, ("fc ein", "fiscal conduit ein")) or "")
                     if fce:
                         conduits.add(fce)
                     try:
